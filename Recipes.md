@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Recipes-RU)
+
 # Export recognized data for another app
 
 Write image OCR lines and tables to JSON, or turn one table into a spreadsheet-friendly CSV. JSON preserves cell spans; CSV stores a rectangular grid.

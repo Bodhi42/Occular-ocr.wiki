@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Decoding-and-confidence-RU)
+
 # Review uncertain text and compare decoding
 
 [Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).

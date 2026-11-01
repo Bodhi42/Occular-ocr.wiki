@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Python-API-RU)
+
 # Python: pick the result you need
 
 Use plain text for search/export, detailed lines for review or overlays, and a reusable pipeline for repeated work and PDF controls.

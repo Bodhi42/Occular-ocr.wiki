@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Getting-started-RU)
+
 # Your first document
 
 Turn a document image into text you can copy, search or save. An image returns a string; a PDF returns one string per page.

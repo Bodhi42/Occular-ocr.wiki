@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Technical-notes-RU)
+
 # Technical notes
 
 [Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).

@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Tables-RU)
+
 # Get a table out of a document
 
 [Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).

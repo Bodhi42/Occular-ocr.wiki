@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](How-OCR-works-RU)
+
 # What happens when you call OCR?
 
 [Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).

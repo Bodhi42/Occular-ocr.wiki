@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Performance-and-GPU-RU)
+
 # Make a batch run faster
 
 [Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).

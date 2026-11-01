@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Languages-RU)
+
 # Choose a language
 
 Read a supported Cyrillic-language document with its own recognizer and decoding configuration, instead of treating every line as Russian or English.

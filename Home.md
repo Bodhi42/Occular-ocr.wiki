@@ -1,3 +1,5 @@
+🌐 **English** · **[Переключиться на русский →](Home-RU)**
+
 # Get text out of your documents
 
 Occular-OCR is an all-in-one OCR toolkit built specifically for document processing.

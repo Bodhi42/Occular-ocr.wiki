@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](PDFs-and-coordinates-RU)
+
 # Read a PDF
 
 [Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).

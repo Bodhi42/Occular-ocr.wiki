@@ -1,3 +1,5 @@
+🌐 **English** · [Русский](Command-line-RU)
+
 # Read files from your terminal
 
 Use `ocr` to print text from one document or save a folder of scans as text files.

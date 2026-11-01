@@ -4,9 +4,11 @@ Occular-OCR is an all-in-one OCR toolkit built specifically for document process
 
 ## Document → result
 
-![An executed Jupyter notebook showing a receipt photo and its recognized text](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/jupyter-document-to-text.png)
+Matplotlib displays the image; `print(text)` shows the recognized text.
 
-[Download the notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Document-to-text.ipynb) · [Receipt image](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/receipt.jpg)
+![A Jupyter notebook with all code visible: Matplotlib displays the receipt and print displays the OCR text](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/jupyter-matplotlib-print.png)
+
+[Download the notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Simple-OCR.ipynb) · [Receipt image](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/receipt.jpg)
 
 ## Try it
 

@@ -12,6 +12,8 @@ Matplotlib displays the image; `print(text)` shows the recognized text.
 
 ## Try it
 
+Run these commands in your **terminal**.
+
 Install once:
 
 ```bash
@@ -24,9 +26,13 @@ Read a document:
 ocr scan.png
 ```
 
+![A terminal running ocr scan.png and printing the recognized text](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/terminal-cli.png)
+
+[Download the example scan](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/scan.png)
+
 The text appears in your terminal. You can use `scan.pdf` instead. The first run downloads the models, so it takes longer.
 
-**Using Python?** [Start with this three-line example →](Getting-started)
+**Using Python or Jupyter?** [Start with this three-line example →](Getting-started)
 
 ## What would you like to do?
 

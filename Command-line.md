@@ -1,10 +1,14 @@
 # Read files from your terminal
 
+Use `ocr` to print text from one document or save a folder of scans as text files.
+
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+
 ## One file
 
 ```bash
 ocr scan.png
-ocr document.pdf
+ocr scan.pdf
 ```
 
 The recognized text appears in the terminal. Save image text to a file with:
@@ -36,7 +40,33 @@ Use `python -m occular` in place of `ocr` if you want to select a particular Pyt
 
 ## Save a JSON result from the terminal
 
-The first command writes `result.json`. The second displays that file in a Linux/macOS terminal.
+Download [sample.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sample.png) into your current folder, then run:
+
+```bash
+ocr sample.png --out result.json
+python -c 'import json; print(json.dumps(json.load(open("result.json", encoding="utf-8"))[0], ensure_ascii=False))'
+```
+
+The first command saves all line records. The second prints the **complete first record**. Here it is with line breaks added for reading; values are unchanged:
+
+```json
+{
+  "quad": [[40.124351501464844, 36.57715606689453],
+            [253.87939453125, 37.456809997558594],
+            [253.78701782226562, 59.90723419189453],
+            [40.03197479248047, 59.02758026123047]],
+  "text": "INVOICE147",
+  "confidence": 0.8399540815016954,
+  "orientation_deg": 0,
+  "layout": "horizontal",
+  "layout_region": 0,
+  "layout_label": "SectionHeader"
+}
+```
+
+`text` is the recognized string, `quad` its four corners, and `confidence` its recognition score. The remaining fields describe orientation/layout assignment; [field meanings](Python-API). This is an image result, so coordinates use processed-image pixels.
+
+Without `--tables`, image JSON is a list of line records; PDF JSON is a list of pages, each with `results`. With image `--tables`, JSON is an object containing `results` and `tables`. The real terminal run below shows both executed commands and the whole first record:
 
 ![Actual terminal commands saving and displaying an OCR JSON file](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/terminal-save-json.png)
 

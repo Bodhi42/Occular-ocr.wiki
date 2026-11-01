@@ -1,6 +1,8 @@
 # Where are the models?
 
-Occular downloads the model files it needs on first use and reuses them later. Turning on tables or another language can trigger an additional download.
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+
+Prepare a machine for offline OCR by downloading the models before you disconnect. Occular downloads the files it needs on first use and reuses them later. Turning on tables or another language can trigger an additional download.
 
 To see what is available on your machine:
 
@@ -14,9 +16,32 @@ This prints a report; it doesn't download missing files.
 
 ## Check the files on your machine
 
-The readiness checks return booleans. `model_info()` prints the model inventory. Paths and downloaded files will differ on your machine.
+These checks inspect local layout/reading-order weights without downloading them:
+
+```python
+from occular import layout_ready, reading_order_ready, Settings
+
+print("Layout weights available:", layout_ready())
+print("Reading-order weights available:", reading_order_ready())
+print("Default CPU threads:", Settings().resolved_threads())
+```
+
+Actual output on the example machine:
+
+```text
+Layout weights available: True
+Reading-order weights available: True
+Default CPU threads: 8
+```
+
+`True` means those required files were found, not that all optional models are installed or that inference succeeded. Run `model_info()` above to see the larger inventory. Paths, thread count and downloaded files differ by machine.
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
 
 ![Check locally available models: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-model-status.png)
+
+</details>
 
 [Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Model-status.ipynb)
 

@@ -1,23 +1,29 @@
 # Your first document
 
-Install Occular-OCR in the Python environment you use for your project:
+Turn a document image into text you can copy, search or save. An image returns a string; a PDF returns one string per page.
+
+## Install
+
+Run this in your project's Python environment. Matplotlib displays the sample image:
 
 ```bash
-python -m pip install occular-ocr
+python -m pip install "occular-ocr==0.5.1" matplotlib
 ```
 
-## A small image, read in two cells
+The first OCR call downloads model files and needs internet. Later calls reuse them. These pages describe release **0.5.1**; model files can change independently of the package, so see [offline reproducibility](Technical-notes#models-and-offline-use) for fixed deployments.
 
-Matplotlib displays the input. The next cell calls `ocr()` and prints its text.
+## Read the supplied image
 
-![Read your first image: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-quickstart.png)
+Download [sample.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sample.png) into your current working folder. In Python or Jupyter:
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Quickstart.ipynb) · [sample.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sample.png)
+```python
+import matplotlib.pyplot as plt
 
-
-The pink lines in Jupyter are model-loading messages. The recognized text is printed below them.
-
-## Read an image in Python
+plt.figure(figsize=(8, 3))
+plt.imshow(plt.imread("sample.png"))
+plt.axis("off")
+plt.show()
+```
 
 ```python
 from occular import ocr
@@ -26,7 +32,24 @@ text = ocr("sample.png")
 print(text)
 ```
 
-Replace `sample.png` with your file. You get a string containing the recognized text. Russian and English work by default.
+Actual returned text (model-loading messages omitted):
+
+```text
+INVOICE147
+Paper:2packs
+Total:200.00
+```
+
+The spaces missing from `INVOICE147` and `Paper:2packs` are actual OCR errors. Check important values against the image. Russian and English work by default.
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
+
+![Actual executed notebook with all code visible](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-quickstart.png)
+
+</details>
+
+[Quickstart notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Quickstart.ipynb)
 
 ## Save the text
 
@@ -37,32 +60,24 @@ from occular import ocr
 Path("result.txt").write_text(ocr("sample.png"), encoding="utf-8")
 ```
 
-That's enough for a normal scanned page. You don't need to choose models or tune settings to get started.
+This creates `result.txt` in the current folder. To read a PDF, [use the PDF example](PDFs-and-coordinates); it may extract existing text instead of recognizing the page image.
 
-## Read a PDF
+## Run the notebooks
 
-```python
-from occular import ocr
+Every feature page links its notebook and input. For the complete set:
 
-pages = ocr("document.pdf")
-for number, text in enumerate(pages, start=1):
-    print(f"Page {number}:")
-    print(text)
+1. Download [the examples ZIP](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Occular-OCR-examples.zip) and extract it into a folder.
+2. In that folder, install the notebook dependencies and start Jupyter:
+
+```bash
+python -m pip install "occular-ocr==0.5.1" jupyterlab matplotlib
+python -m jupyterlab
 ```
 
-A PDF returns a **list of strings**, one per page. [More about PDFs →](PDFs-and-coordinates)
+3. Open a notebook and run its cells in order. Keep each input file beside the notebook, using the filenames shown in the code. The ZIP includes a README and all inputs; `Simple-OCR.ipynb` uses `receipt.jpg`.
 
-<details>
-<summary>First run or installation taking a while?</summary>
+The package installs NumPy, Pillow and PyMuPDF used by the examples. The GPU notebook additionally needs [the GPU setup](Performance-and-GPU#have-an-nvidia-gpu). Standard Python scripts need Occular only; Matplotlib and Jupyter are for the illustrated examples. All code cells are visible, using ordinary Matplotlib and `print()`.
 
-The first OCR run downloads model files. Later runs reuse them. You need internet access for that first download.
+If installation fails, use a fresh Python 3.11 or 3.12 environment with compatible ONNX Runtime wheels. [Troubleshooting](Troubleshooting) covers import/model problems.
 
-If installation fails, try a fresh virtual environment with Python 3.11 or 3.12. The package needs compatible ONNX Runtime wheels for your OS and Python version.
-
-[Installation and model problems →](Troubleshooting)
-
-</details>
-
-Next: [See what the main features do →](How-OCR-works)
-
-[Download notebooks and input files](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Occular-OCR-examples.zip).
+Next: [See what happens between image and text](How-OCR-works).

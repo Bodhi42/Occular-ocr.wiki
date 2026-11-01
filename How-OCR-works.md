@@ -1,5 +1,7 @@
 # What happens when you call OCR?
 
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+
 Imagine reading an invoice. You find the lines, read the words, then decide which paragraph or column comes next. Occular follows the same broad steps:
 
 1. **Find text.** Locate the text lines on the page.
@@ -11,14 +13,44 @@ For a normal scan, all of this happens with one call:
 ```python
 from occular import ocr
 
-print(ocr("scan.png"))
+print(ocr("receipt.jpg"))
 ```
 
 ## The lines the reader found
 
-Green outlines mark detected text lines. The text above the image comes from OCR. This drawing example uses `deskew=False` so its boxes stay aligned with the input.
+Use detection boxes to distinguish a missed line from a recognition mistake. This example disables deskew so boxes can be drawn over the original input:
+
+```python
+from occular import ocr_detailed
+
+lines = ocr_detailed("receipt.jpg", deskew=False)
+print("Lines found:", len(lines))
+for line in lines[:4]:
+    print(line["text"])
+```
+
+Actual output:
+
+```text
+Lines found: 44
+СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
+ул. Белинского, 32
+ООО «Волга-Ритейл»
+ИНН 5260998741
+```
+
+The notebook's second cell draws the first four outlines with Matplotlib, zoomed to the header. All drawing code is visible in the run below.
+
+![Four detected lines over a legible source header crop](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/text-lines-detail.png)
+
+Detection finds image locations; recognition assigns text to each location. Good boxes can still contain wrong words.
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
 
 ![Find and read text lines: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-text-lines.png)
+
+</details>
 
 [Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Text-lines.ipynb) · [receipt.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt.jpg)
 

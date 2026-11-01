@@ -1,5 +1,7 @@
 # Something looks wrong
 
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+
 Find the symptom closest to yours. Change one thing at a time so you can see what helped.
 
 ## A PDF returns the same wrong text
@@ -8,9 +10,40 @@ It probably contains an old OCR layer. [Force fresh recognition →](PDFs-and-co
 
 ## Reproduce an incorrect PDF text layer
 
-This synthetic PDF deliberately contains an incorrect hidden text layer. The first call extracts it; `force_ocr=True` reads the printed invoice instead.
+This synthetic PDF deliberately contains an incorrect hidden text layer. The page image says `INVOICE 147`, but extraction returns unrelated old text:
+
+```python
+from occular import OCRPipeline
+
+reader = OCRPipeline()
+existing = reader.get_text("old-ocr.pdf", workers=1)
+fresh = reader.get_text("old-ocr.pdf", force_ocr=True, workers=1)
+print("EXISTING TEXT LAYER")
+print(existing[0])
+print("\nFRESH OCR")
+print(fresh[0])
+```
+
+Actual output:
+
+```text
+EXISTING TEXT LAYER
+OLD INCORRECT TEXT LAYER
+
+FRESH OCR
+INVOICE147
+Paper:2packs
+Total:200.00
+```
+
+Fresh OCR reads the visible invoice and preserves its actual recognition errors (missing spaces). It returns data without modifying the PDF.
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
 
 ![Read past an incorrect PDF text layer: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-fix-old-ocr.png)
+
+</details>
 
 [Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Fix-old-OCR.ipynb) · [old-ocr.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/old-ocr.pdf)
 

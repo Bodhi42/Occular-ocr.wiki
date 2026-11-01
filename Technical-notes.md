@@ -1,5 +1,7 @@
 # Technical notes
 
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+
 These details are for integrations and debugging. For ordinary recognition, start with the [short guide](Home).
 
 ## Preprocessing
@@ -23,9 +25,42 @@ The PDF OCR path applies deskew but does not invoke the image-path orientation o
 
 ### Compare points and pixels on the same page
 
-The first output is in PDF points. The forced OCR output is in pixels at 144 DPI. The cells print rounded corners so the scale difference is easy to see.
+Use this when drawing extracted and OCR boxes in the same viewer. The input PDF is supplied in the examples. Disable deskew here to isolate the units:
+
+```python
+from occular import OCRPipeline
+
+reader = OCRPipeline(deskew=False)
+extracted = reader.process_pdf("text.pdf", workers=1)[0]
+recognized = reader.process_pdf("text.pdf", force_ocr=True, dpi=144, workers=1)[0]
+print("EXTRACTED — PDF points")
+print(extracted["results"][0]["text"])
+print([[round(x, 1), round(y, 1)] for x, y in extracted["results"][0]["quad"]])
+print("\nOCR AT 144 DPI — image pixels")
+print(recognized["results"][0]["text"])
+print([[round(x, 1), round(y, 1)] for x, y in recognized["results"][0]["quad"]])
+```
+
+Actual output:
+
+```text
+EXTRACTED — PDF points
+ДОГОВОР ВОЗМЕЗДНОГО ОКАЗАНИЯ УСЛУГ № 42/ПС
+[[156.3, 58.6], [439.0, 58.6], [439.0, 70.2], [156.3, 70.2]]
+
+OCR AT 144 DPI — image pixels
+ДОГОВОР ВОЗМЕЗДНОГО ОКАЗАНИЯ УСЛУГ № 42/ПС
+[[311.8, 121.0], [877.5, 121.0], [877.5, 136.8], [311.8, 136.8]]
+```
+
+At **144 DPI**, one PDF point spans two render pixels. The OCR box is approximately twice the extracted box's coordinates; its edges also differ because OCR detects text pixels while extraction reports font geometry. Do not expect exact equality. Open the details below for transforms, crops and rotation limits.
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
 
 ![PDF points and OCR pixels: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-coordinates.png)
+
+</details>
 
 [Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Coordinates.ipynb) · [text.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf)
 

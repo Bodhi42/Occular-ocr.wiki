@@ -1,10 +1,41 @@
 # Python: pick the result you need
 
+Use plain text for search/export, detailed lines for review or overlays, and a reusable pipeline for repeated work and PDF controls.
+
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+
 ## What one line record contains
 
-The example prints text, confidence and four corners for three lines. Rounding the displayed numbers is done explicitly in the cell.
+This complete example prints three line records. Rounding affects only the display:
+
+```python
+from occular import ocr_detailed
+
+lines = ocr_detailed("receipt.jpg")
+for line in lines[:3]:
+    print(line["text"])
+    print("Confidence:", round(line["confidence"], 3))
+    corners = [[round(x, 1), round(y, 1)] for x, y in line["quad"]]
+    print("Corners:", corners)
+    print()
+```
+
+First record from the actual output:
+
+```text
+СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
+Confidence: 0.996
+Corners: [[248.6, 309.4], [674.5, 309.4], [674.5, 330.3], [248.6, 330.3]]
+```
+
+`quad` locates a line; `confidence` helps prioritize review, but is not a probability that its text is correct. [Confidence limitations](Decoding-and-confidence).
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
 
 ![Read text, coordinates and confidence: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-python-results.png)
+
+</details>
 
 [Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Python-results.ipynb) · [receipt.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt.jpg)
 
@@ -14,7 +45,7 @@ The example prints text, confidence and four corners for three lines. Rounding t
 ```python
 from occular import ocr
 
-text = ocr("scan.png")
+text = ocr("receipt.jpg")
 ```
 
 An image returns one string. A PDF returns a list of strings, one per page.
@@ -24,7 +55,7 @@ An image returns one string. A PDF returns a list of strings, one per page.
 ```python
 from occular import ocr_detailed
 
-for line in ocr_detailed("scan.png"):
+for line in ocr_detailed("receipt.jpg"):
     print(line["text"])
     print(line["quad"])        # four corners of the text line
     print(line["confidence"])  # recognition score

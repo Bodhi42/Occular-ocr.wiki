@@ -1,10 +1,26 @@
-# Copy a working example
+# Export recognized data for another app
+
+Write image OCR lines and tables to JSON, or turn one table into a spreadsheet-friendly CSV. JSON preserves cell spans; CSV stores a rectangular grid.
+
+[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
 
 ## Write the files and inspect the CSV
 
-The notebook saves the line/table JSON and exports the final invoice table to CSV. It then prints the CSV file exactly as saved. Check recognized numbers before using them.
+The notebook combines the two recipes below and prints the final invoice table's CSV. Selected actual rows (the header and first data row):
+
+```text
+N,"Товары (работы, услуги)",Кол- во,Ед.,Цена,Сумма
+в,Транспортно-экспедиционные услуги по маршруту Нижний Новгород — Казань,4,рейс,"18 500,00","74 000,00"
+```
+
+The row number is recognized as `в`, not `1`; this error is preserved. This export uses default deskew; the table-overlay example disables it, so its readings can differ. The quoted commas are CSV escaping. Check text and numbers against the invoice before importing the file into accounting or another app.
+
+<details>
+<summary>Open the real Jupyter run (all code visible)</summary>
 
 ![Save tables as JSON and CSV: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-export-results.png)
+
+</details>
 
 [Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Export-results.ipynb) · [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png)
 

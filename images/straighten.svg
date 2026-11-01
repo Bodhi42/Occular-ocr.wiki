@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="266" viewBox="0 0 960 266" role="img" aria-labelledby="title desc">
+  <title id="title">Which page correction do you need?</title>
+  <desc id="desc">Deskew straightens a tilted scan. Orientation turns a sideways page upright. Dewarp flattens curved text lines. These are illustrations.</desc>
+  <rect width="960" height="266" rx="16" fill="#f3f5f8"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#182735">
+    <g transform="translate(16 16)">
+      <rect width="298" height="234" rx="12" fill="white"/>
+      <text x="20" y="33" font-size="20" font-weight="bold">A tilted scan</text>
+      <g transform="translate(27 62) rotate(-9 43 51)" stroke="#778a9c" fill="none" stroke-width="2.5">
+        <rect width="76" height="102" rx="3" fill="#f4f8ff"/>
+        <path d="M14 22h45 M14 35h48 M14 48h41 M14 61h48 M14 74h34"/>
+      </g>
+      <path d="M126 116h35 m-8-8 8 8-8 8" fill="none" stroke="#2064cc" stroke-width="3"/>
+      <g transform="translate(190 62)" stroke="#2064cc" fill="none" stroke-width="2.5">
+        <rect width="76" height="102" rx="3" fill="#f4f8ff"/>
+        <path d="M14 22h45 M14 35h48 M14 48h41 M14 61h48 M14 74h34"/>
+      </g>
+      <text x="20" y="211" font-size="17">Deskew · already on</text>
+    </g>
+    <g transform="translate(331 16)">
+      <rect width="298" height="234" rx="12" fill="white"/>
+      <text x="20" y="33" font-size="20" font-weight="bold">A sideways page</text>
+      <g transform="translate(62 113) rotate(90) translate(-38 -51)" stroke="#778a9c" fill="none" stroke-width="2.5">
+        <rect width="76" height="102" rx="3" fill="#f4f8ff"/>
+        <path d="M14 22h45 M14 35h48 M14 48h41 M14 61h48 M14 74h34"/>
+      </g>
+      <path d="M126 116h35 m-8-8 8 8-8 8" fill="none" stroke="#2064cc" stroke-width="3"/>
+      <g transform="translate(190 62)" stroke="#2064cc" fill="none" stroke-width="2.5">
+        <rect width="76" height="102" rx="3" fill="#f4f8ff"/>
+        <path d="M14 22h45 M14 35h48 M14 48h41 M14 61h48 M14 74h34"/>
+      </g>
+      <text x="20" y="211" font-size="17">Orientation · opt in</text>
+    </g>
+    <g transform="translate(646 16)">
+      <rect width="298" height="234" rx="12" fill="white"/>
+      <text x="20" y="33" font-size="20" font-weight="bold">Curved text lines</text>
+      <g transform="translate(25 62)" stroke="#778a9c" fill="none" stroke-width="2.5">
+        <path d="M0 7 Q38-8 76 7 V109 Q38 94 0 109Z" fill="#f4f8ff"/>
+        <path d="M12 29Q38 17 64 29 M12 42Q38 30 64 42 M12 55Q38 43 64 55 M12 68Q38 56 64 68 M12 81Q38 69 64 81"/>
+      </g>
+      <path d="M126 116h35 m-8-8 8 8-8 8" fill="none" stroke="#2064cc" stroke-width="3"/>
+      <g transform="translate(190 62)" stroke="#2064cc" fill="none" stroke-width="2.5">
+        <rect width="76" height="102" rx="3" fill="#f4f8ff"/>
+        <path d="M14 22h45 M14 35h48 M14 48h41 M14 61h48 M14 74h34"/>
+      </g>
+      <text x="20" y="211" font-size="17">Dewarp · opt in</text>
+    </g>
+  </g>
+</svg>

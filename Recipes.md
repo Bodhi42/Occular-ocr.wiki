@@ -1,126 +1,63 @@
-# Practical recipes
+# Copy a working example
 
-These examples use the published 0.5.1 API. Replace sample filenames with your documents. The image examples intentionally preserve both line records and table structure when tables are enabled.
-
-## Export image OCR to JSON
+## Save text and tables as JSON
 
 ```python
 import json
 from pathlib import Path
-from occular import OCRPipeline, Settings
+from occular import ocr_detailed
 
-pipeline = OCRPipeline(Settings(tables=True))
-lines = pipeline.process_image("invoice.png")
-payload = {"results": list(lines), "tables": getattr(lines, "tables", [])}
+lines = ocr_detailed("invoice.png", tables=True)
+data = {"results": list(lines), "tables": lines.tables}
 Path("invoice.json").write_text(
-    json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
 )
 ```
 
-## Export a PDF with explicit page metadata
+Include `tables` explicitly: serializing just `lines` would drop the image result's table structure.
 
-```python
-import json
-from pathlib import Path
-from occular import OCRPipeline
-
-def main():
-    pipeline = OCRPipeline()
-    pages = pipeline.process_pdf("document.pdf", dpi=300, workers=2)
-    payload = {"occular_version": "0.5.1", "render_dpi": 300, "pages": pages}
-    Path("document.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-
-if __name__ == "__main__":
-    main()
-```
-
-Keep each page's `method`: `text` geometry is in PDF points, while `ocr` geometry is in processed-image pixels. The wrapper records render DPI; it does not transform coordinates or make OCR geometry directly suitable for an original-PDF overlay.
-
-## Export each recognized table to CSV
+## Save a table as CSV
 
 ```python
 import csv
-from pathlib import Path
-from occular import OCRPipeline, Settings
+from occular import ocr_detailed
 
-pipeline = OCRPipeline(Settings(tables=True))
-lines = pipeline.process_image("invoice.png")
-out_dir = Path("tables")
-out_dir.mkdir(exist_ok=True)
-
-for index, table in enumerate(getattr(lines, "tables", []), start=1):
-    grid = [[""] * table["n_cols"] for _ in range(table["n_rows"])]
+lines = ocr_detailed("invoice.png", tables=True)
+for number, table in enumerate(lines.tables, start=1):
+    rows = [[""] * table["n_cols"] for _ in range(table["n_rows"])]
     for cell in table["cells"]:
-        grid[cell["r"]][cell["c"]] = cell.get("text", "")
-    with (out_dir / f"table-{index}.csv").open(
-        "w", newline="", encoding="utf-8-sig"
-    ) as stream:
-        csv.writer(stream).writerows(grid)
+        rows[cell["r"]][cell["c"]] = cell["text"]
+    with open(f"table-{number}.csv", "w", newline="", encoding="utf-8-sig") as f:
+        csv.writer(f).writerows(rows)
 ```
 
-CSV does not encode merged cells: this example stores their text at the anchor position and leaves covered positions empty. Keep the JSON alongside it if you need spans. Values remain strings, not validated numbers or spreadsheet formulas.
+You get one CSV per detected table. Merged-cell text goes in its top-left position. Keep JSON too if you need the merge information.
 
-## Render PDF pages as images for orientation/dewarp
+## Straighten photographed pages inside a PDF
 
-The PDF OCR path in 0.5.1 does not run these preprocessing stages. This example uses the published PyMuPDF dependency to render each page, then uses the image path explicitly:
+Version 0.5.1 applies orientation and dewarping through the image path. Render each page first, then read it as an image:
+
+<details>
+<summary>Show the PDF-to-images example</summary>
 
 ```python
-import json
 import tempfile
 from pathlib import Path
 try:
     import pymupdf
 except ImportError:
-    import fitz as pymupdf  # PyMuPDF before 1.24.3
+    import fitz as pymupdf
 from occular import OCRPipeline, Settings
 
-pipeline = OCRPipeline(Settings(orientation=True, unwarp=True))
-pages = []
-dpi = 300
-
-with pymupdf.open("photographed-pages.pdf") as doc:
-    with tempfile.TemporaryDirectory() as temp:
+reader = OCRPipeline(Settings(orientation=True, unwarp=True))
+with pymupdf.open("photos.pdf") as doc:
+    with tempfile.TemporaryDirectory() as folder:
         for number, page in enumerate(doc, start=1):
-            image_path = Path(temp) / f"page-{number}.png"
-            page.get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False).save(
-                str(image_path)
-            )
-            lines = pipeline.process_image(str(image_path))
-            pages.append({
-                "page": number,
-                "method": "ocr",
-                "coordinate_space": "processed_image_pixels",
-                "render_dpi": dpi,
-                "results": list(lines),
-                "tables": getattr(lines, "tables", []),
-            })
-
-Path("processed-pages.json").write_text(
-    json.dumps(pages, ensure_ascii=False, indent=2), encoding="utf-8"
-)
+            image = Path(folder) / f"page-{number}.png"
+            page.get_pixmap(dpi=300, colorspace=pymupdf.csRGB, alpha=False).save(str(image))
+            print(reader.get_text(str(image)))
 ```
 
-This recognizes every rendered page, including pages with existing text. Boxes belong to the processed images; rotation/dewarp transforms are not mapped back to the original PDF. It creates JSON, not a searchable PDF.
+This prints the text. It doesn't create a new searchable PDF, and any returned boxes belong to the processed images.
 
-## Draw direct layout regions
-
-```python
-from PIL import Image, ImageDraw
-from occular import LayoutDetector
-
-image = Image.open("page.png").convert("RGB")
-layout = LayoutDetector().detect(image)
-draw = ImageDraw.Draw(image)
-for region in layout.regions:
-    draw.rectangle(region.bbox, outline="red", width=3)
-    draw.text(region.bbox[:2], f"{region.label} {region.score:.2f}", fill="red")
-image.save("layout-preview.png")
-```
-
-The detector and overlay receive the same PIL image, so their pixel coordinate frames agree. These are region labels, not recognized line text or a promised reading sequence.
-
-## Implementation references
-
-Published 0.5.1 source: [occular/__init__.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/__init__.py), [occular/tables.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/tables.py), [occular/layout.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/layout.py).
+</details>

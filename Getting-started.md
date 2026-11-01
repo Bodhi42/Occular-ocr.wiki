@@ -1,83 +1,55 @@
-# Getting started
+# Your first document
 
-## Install in an isolated environment
-
-Use a Python version supported by the dependency wheels on your operating system. The package declares Python 3.8+, but this does not guarantee that every new Python/platform combination has all required wheels. Python 3.11 or 3.12 is a practical starting point.
+Install Occular-OCR in the Python environment you use for your project:
 
 ```bash
-python -m venv .venv
+python -m pip install occular-ocr
 ```
 
-Activate it on Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Or in Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Install the version documented here:
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install "occular-ocr==0.5.1"
-python -c "import occular; print(occular.__version__)"
-```
-
-Model inference uses ONNX Runtime. You do not need PyTorch or a compiler for the normal installation. The optional native decoder is separate from the base package.
-
-## Recognize one image
+## Read an image in Python
 
 ```python
-from occular import ocr, ocr_detailed
+from occular import ocr
 
-print(ocr("document.png"))
-
-lines = ocr_detailed("document.png")
-for line in lines:
-    print(line["text"], line["confidence"], line["quad"])
+text = ocr("scan.png")
+print(text)
 ```
 
-`ocr()` returns text. `ocr_detailed()` returns line dictionaries. Each `quad` contains four `[x, y]` points. They refer to the processed image, which can differ from the original after preprocessing. See [PDFs and coordinates](PDFs-and-coordinates).
+Replace `scan.png` with your file. You get a string containing the recognized text. Russian and English work by default.
 
-## Recognize a PDF
+## Save the text
 
 ```python
-from occular import OCRPipeline
+from pathlib import Path
+from occular import ocr
 
-def main():
-    pipeline = OCRPipeline()
-    pages = pipeline.process_pdf("document.pdf", workers=1)
-    for page in pages:
-        print("Page", page["page"], "method:", page["method"])
-        print("\n".join(line["text"] for line in page["results"]))
-
-if __name__ == "__main__":
-    main()
+Path("result.txt").write_text(ocr("scan.png"), encoding="utf-8")
 ```
 
-Start with `workers=1` to make setup and troubleshooting simple. Later, increase workers or leave them automatic. A PDF page with nonempty text is extracted rather than re-recognized by default. This also means that an old, incorrect OCR layer can be returned unchanged. Use `force_ocr=True` when you want image recognition instead.
+That's enough for a normal scanned page. You don't need to choose models or tune settings to get started.
 
-## Recognize a folder
+## Read a PDF
 
-```bash
-ocr ./scans ./out --workers 2
+```python
+from occular import ocr
+
+pages = ocr("document.pdf")
+for number, text in enumerate(pages, start=1):
+    print(f"Page {number}:")
+    print(text)
 ```
 
-This creates one UTF-8 `.txt` file for each supported file directly inside `./scans`. It does not recursively traverse subfolders. Files sharing a stem, such as `scan.png` and `scan.pdf`, target the same output filename; rename them first or process them into separate folders.
+A PDF returns a **list of strings**, one per page. [More about PDFs →](PDFs-and-coordinates)
 
-## What happens on the first run?
+<details>
+<summary>First run or installation taking a while?</summary>
 
-The detector, recognizer and default layout/reading-order models are downloaded from Hugging Face if absent locally. The Russian language model is loaded when recognition actually needs it. Optional features can download additional models.
+The first OCR run downloads model files. Later runs reuse them. You need internet access for that first download.
 
-Allow the first run to finish before judging speed. Reuse one `OCRPipeline` across images to avoid rebuilding the pipeline for every file.
+If installation fails, try a fresh virtual environment with Python 3.11 or 3.12. The package needs compatible ONNX Runtime wheels for your OS and Python version.
 
-Next: [How OCR works](How-OCR-works), [Python API](Python-API), [Models and offline use](Models-and-offline-use).
+[Installation and model problems →](Troubleshooting)
 
-## Implementation references
+</details>
 
-Published 0.5.1 source: [setup.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/setup.py), [occular/__init__.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/__init__.py), [occular/cli.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/cli.py).
+Next: [See what the main features do →](How-OCR-works)

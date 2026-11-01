@@ -1,70 +1,41 @@
-# Troubleshooting
+# Something looks wrong
 
-First record the installed version and reduce the failing case to one page with `workers=1`. Keep the original input so that a preprocessing change can be compared against it.
+Find the symptom closest to yours. Change one thing at a time so you can see what helped.
 
-```bash
-python -c "import occular; print(occular.__version__)"
-python -m pip check
-python -m occular --help
-```
+## A PDF returns the same wrong text
 
-## Common symptoms
+It probably contains an old OCR layer. [Force fresh recognition →](PDFs-and-coordinates#the-pdf-already-has-text-but-its-wrong)
 
-| Symptom | Likely explanation | Next check |
-|---|---|---|
-| Old or incomplete PDF text is returned | Any nonempty text lines select extraction, even if the scan body has more text | Inspect `page["method"]`; compare `force_ocr=True` |
-| Confidence is 1.0 throughout a PDF | Existing text extraction uses a placeholder | Check `method`; do not use it as measured OCR confidence |
-| PDF boxes are much too small or large | PDF points and render pixels are mixed | Use [coordinate units](PDFs-and-coordinates) for each page method |
-| Boxes do not align with an original image | Deskew, orientation or dewarp changed geometry | Compare with transformations disabled or use a controlled preprocessing workflow |
-| Columns are interleaved | Reading order is disabled, extraction bypassed OCR order, or layout ordering is wrong | Check `reading_order`, PDF method and direct layout predictions |
-| A `Picture` region still contains OCR text | Layout labels do not exclude regions | Filter deliberately in your own application if required |
-| `Form` is detected but fields are not extracted | Layout classes describe regions, not semantic key-value extraction | Add a field extraction layer on top of OCR geometry/text |
-| A table box is present but cells are absent | Layout-only detection was used, or tables were not serialized | Enable `tables=True`; export `.tables` for images |
-| Merged table headings look flattened | Markdown and CSV cannot encode spans | Read structured `cells` with `rowspan` and `colspan` |
-| `orientation=True` or `unwarp=True` does not fix a PDF | Those stages are absent from the PDF OCR path in 0.5.1 | Use the rendered-image [recipe](Recipes) |
-| `TypeError` for `unwarp_gate`, `workers` or `dpi` | Unsupported option or wrong entry point | Check [Python API](Python-API); use `process_pdf()` for PDF options |
-| First run is slow or fails offline | Required model files are absent | Run `model_info()` and prepare the actual feature configuration online |
-| `gpu=True` still uses CPU | Provider or CUDA libraries failed to initialize | Read stderr; check runtime packages and NVIDIA driver |
-| More workers make processing slower or exhaust RAM | Pool startup, oversubscription or duplicated model memory | Start at 1, then compare 2 and 4 workers |
-| A folder reports skipped files | Batch mode continues past processing failures | Read stderr and final success count; retry one file |
-| Only one TIFF/GIF frame is returned | Image loading reads a single frame | Split a multipage image into separate files |
-| `languages="ru,kk"` fails in Python | Comma-separated syntax belongs to CLI | Use `languages=["ru", "kk"]` |
+## Two columns are mixed together
 
-## Inspect recognition separately from layout
+Keep `reading_order=True`, which is the default. If this is a PDF, check whether you're extracting existing text rather than running OCR. [Reading order explained →](Layout-and-reading-order)
 
-```python
-from occular import OCRPipeline, Settings
+## A sideways photo is unreadable
 
-pipeline = OCRPipeline(Settings(
-    deskew=False,
-    orientation=False,
-    unwarp=False,
-    reading_order=False,
-    tables=False,
-    lm=False,
-    num_threads=2,
-))
-lines = pipeline.process_image("problem-page.png")
-for line in lines:
-    print(line["quad"], line["text"], line["confidence"])
-```
+Try `orientation=True`. For a tilted scan, deskew is already on. [See the three page corrections →](Preprocessing)
 
-This is a diagnostic baseline, not the recommended quality configuration. Add options back one at a time. If text disappears, inspect detection. If text remains but changes, inspect recognition/decoding. If only sequence changes, inspect reading order.
+## A table becomes a pile of text
 
-## Environment conflicts
+Use `tables=True`. If you need cells in your app, read `.tables` for an image or `page["tables"]` for a PDF. [Table example →](Tables)
 
-Use an isolated environment. `onnxruntime` and `onnxruntime-gpu` install the same module; multiple OpenCV distributions also share `cv2`. Mixing them can leave an environment inconsistent even when package names look reasonable. Reproduce in a fresh environment before repeatedly reinstalling individual dependencies.
+## Some words or digits are wrong
 
-The published package constrains PyMuPDF below 2.0 and has platform-specific OpenCV requirements. Do not force upgrades past those constraints while diagnosing the released configuration. If pip tries to compile a large dependency, check whether a compatible wheel exists for your Python, OS and CPU architecture.
+Check that the image is sharp and the language is correct. Compare `lm=False` or the larger `recognizer="svtr_t"` on a few examples. Read important numbers back against the source image.
 
-## Reporting a useful issue
+## A whole line is missing
 
-Include the package version, OS/architecture, Python version, installation command, minimal code/CLI invocation, exact traceback, relevant runtime/model warnings and whether the page used `text` or `ocr` processing. Describe expected versus observed text, ordering, boxes or table structure separately.
+The line may not have been detected. Inspect the original image for blur, very small text or poor contrast. With PDFs, also check for an incomplete existing text layer; forced OCR may help.
 
-Attach a synthetic, public or appropriately redacted reproduction when possible. A description like “the table is wrong” is much easier to investigate with a small image, its returned cells and the expected row/column arrangement.
+<details>
+<summary>Boxes, confidence, speed or installation problems</summary>
 
-[Open an issue](https://github.com/Bodhi42/Occular-ocr/issues).
+- **Boxes don't line up:** preprocessing can move text; PDF extraction and OCR also use different units. [Coordinate details](Technical-notes#pdf-coordinates).
+- **Every confidence is 1.0:** existing PDF text uses a placeholder score. [Confidence explained](Decoding-and-confidence).
+- **Slow or out of memory:** try `workers=1`, then increase gradually. [Speed guide](Performance-and-GPU).
+- **Missing models offline:** run your actual settings once online and copy the complete required cache. [Offline guide](Models-and-offline-use).
+- **A setting is rejected:** check the [API page](Python-API); PDF options belong to `process_pdf()`.
+- **Installation/import failure:** use a clean virtual environment and run `python -m pip check`. Avoid mixing CPU/GPU ONNX Runtime packages or multiple OpenCV distributions.
 
-## Implementation references
+</details>
 
-Published 0.5.1 source: [occular/pipeline.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/pipeline.py), [occular/cli.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/cli.py), [setup.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/setup.py).
+Still stuck? [Open an issue](https://github.com/Bodhi42/Occular-ocr/issues) with a small reproducible example, your command/code and the error message. A synthetic or redacted sample helps show what you expected.

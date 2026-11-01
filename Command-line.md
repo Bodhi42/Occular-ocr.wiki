@@ -1,77 +1,48 @@
-# Command line
+# Read files from your terminal
 
-The installed command is `ocr`. `python -m occular` invokes the same CLI and helps ensure that you are using the intended Python environment.
-
-## Common commands
+## One file
 
 ```bash
-# One image: text to stdout
-ocr document.png
-
-# One PDF: default text extraction, otherwise OCR
-ocr document.pdf --dpi 300 --workers 2
-
-# Ignore an existing PDF text layer
-ocr document.pdf --force-ocr --workers 1
-
-# One file: JSON with coordinates
-ocr document.png --out result.json
-ocr document.pdf --json > result.json
-
-# Tables: Markdown in text output; structure in JSON
-ocr invoice.png --tables
-ocr invoice.png --tables --out invoice.json
-
-# Files directly inside a folder: one .txt per file
-ocr ./scans ./out --workers 2
+ocr scan.png
+ocr document.pdf
 ```
 
-PDF plain-text output includes `--- Page N ---` headers. For data interchange, use JSON instead of parsing the displayed text.
-
-## Options in 0.5.1
-
-| Option | Meaning |
-|---|---|
-| `--gpu` | Request CUDA execution |
-| `--languages`, `--lang` | One code, comma-separated codes, or `auto` |
-| `--dpi N` | PDF render resolution; default 300 |
-| `--force-ocr` | OCR PDF pages even when they contain text |
-| `--workers N` | Parallel workers for PDF/folder processing; automatic by default |
-| `--out PATH`, `-o PATH` | Write JSON for one input file |
-| `--json` | Print full JSON for one input file |
-| `--orientation` | Enable image-path page orientation correction |
-| `--tables` | Enable table processing |
-| `--no-reading-order` | Return OCR lines top to bottom |
-| `--model svtr_lcnet` / `--model svtr_t` | Select recognizer architecture |
+The recognized text appears in the terminal. Save image text to a file with:
 
 ```bash
-ocr ukrainian.png --lang uk
-ocr mixed.png --languages ru,kk
-ocr document.png --model svtr_t
-ocr document.png --no-reading-order
-python -m occular --help
+ocr scan.png > result.txt
 ```
 
-There are no public `--unwarp`, `--no-lm`, `--threads` or `--no-deskew` switches in this release. Use the Python API for those settings. Although `--orientation` is accepted for PDF input, the PDF OCR path does not apply it in 0.5.1; see [PDFs and coordinates](PDFs-and-coordinates).
+## A folder of scans
 
-## Folder behavior
+```bash
+ocr ./scans ./out
+```
 
-Folder mode reads `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, `.webp`, `.gif` and `.pdf` files directly in the input folder. It does not recurse. The image path loads one frame, so do not assume that an animated GIF or multipage TIFF is processed frame by frame.
+You get one `.txt` file per input file in `./out`. Files must be directly in `./scans`; subfolders aren't traversed.
 
-Outputs are named `<input-stem>.txt`. Different extensions with the same stem collide, and existing output files can be overwritten. Use unique input stems or separate output directories.
+## Useful options
 
-`--out` and `--json` describe single-file output, not per-file batch JSON export. Batch processing prints progress and can skip failed files; check its final count and stderr. Use a Python loop if you need structured per-file error handling or JSON for a folder.
-
-## JSON shapes
-
-| Input | JSON shape |
+| Want to… | Run |
 |---|---|
-| Image, tables off | List of line dictionaries |
-| Image, `--tables` | `{"results": [...], "tables": [...]}` |
-| PDF | List of page dictionaries, optionally containing `tables` |
+| Read a sideways image | `ocr photo.jpg --orientation` |
+| Keep table cells together | `ocr invoice.png --tables` |
+| Choose Ukrainian | `ocr scan.png --lang uk` |
+| Replace old PDF OCR results | `ocr scan.pdf --force-ocr` |
+| Use two workers | `ocr scan.pdf --workers 2` |
+| Save text and coordinates as JSON | `ocr scan.png --out result.json` |
 
-Initialization messages go to stderr. When `--out` is used, stdout reports the saved filename; it is not the JSON document itself.
+Use `python -m occular` in place of `ocr` if you want to select a particular Python environment. Run `ocr --help` for the full list.
 
-## Implementation references
+<details>
+<summary>Batch naming, JSON and other details</summary>
 
-Published 0.5.1 source: [occular/cli.py](https://github.com/Bodhi42/Occular-ocr/blob/5dbd162a45ee562648d208df8cd62318ffdecffd/occular/cli.py).
+Files with the same stem, such as `scan.png` and `scan.pdf`, both write `scan.txt`. Give them distinct names or separate output folders. Existing output files can be overwritten.
+
+Batch output is `.txt`; `--out` and `--json` are single-file options. Check the final success count because failed batch files can be skipped.
+
+PDF text output includes page headers. Image loading reads one frame of TIFF/GIF files. Orientation correction is image-only in 0.5.1.
+
+The CLI also accepts `--gpu`, `--dpi`, `--no-reading-order`, `--model` and `--json`. Use Python for dewarping, LM and thread controls.
+
+</details>

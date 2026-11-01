@@ -1,26 +1,29 @@
-**[Occular-OCR Wiki](Home)**
+**[Occular-OCR](Home)**
 
-**Start**
+- [Start here](Getting-started)
+- [What the features do](How-OCR-works)
 
-- [Getting started](Getting-started)
-- [How OCR works](How-OCR-works)
-- [Python API](Python-API)
-- [Command line](Command-line)
+**Your document**
 
-**Features**
-
-- [Preprocessing](Preprocessing)
-- [Layout and reading order](Layout-and-reading-order)
+- [Tilted, sideways or curved](Preprocessing)
+- [Two columns](Layout-and-reading-order)
 - [Tables](Tables)
-- [PDFs and coordinates](PDFs-and-coordinates)
+- [PDFs](PDFs-and-coordinates)
 - [Languages](Languages)
-- [Decoding and confidence](Decoding-and-confidence)
 
-**Practical use**
+**Need a hand?**
 
-- [Performance and GPU](Performance-and-GPU)
+- [Something looks wrong](Troubleshooting)
+- [Copy an example](Recipes)
+
+<details>
+<summary>API, speed and more</summary>
+
+- [Python API](Python-API)
+- [Terminal commands](Command-line)
+- [Language model and confidence](Decoding-and-confidence)
+- [Speed and GPU](Performance-and-GPU)
 - [Models and offline use](Models-and-offline-use)
-- [Recipes](Recipes)
-- [Troubleshooting](Troubleshooting)
+- [Technical notes](Technical-notes)
 
-Documented release: **0.5.1**
+</details>

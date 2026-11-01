@@ -1,1 +1,1 @@
-Occular-OCR **0.5.1** user documentation · [Source](https://github.com/Bodhi42/Occular-ocr/tree/5dbd162a45ee562648d208df8cd62318ffdecffd) · [Issues](https://github.com/Bodhi42/Occular-ocr/issues) · [Wiki home](Home)
+For Occular-OCR **0.5.1** · [Home](Home) · [Report a problem](https://github.com/Bodhi42/Occular-ocr/issues)

@@ -9,6 +9,15 @@ text = ocr("ukrainian.png", languages=["uk"])
 print(text)
 ```
 
+## A Ukrainian input and its text
+
+The image and returned text are shown in ordinary notebook outputs.
+
+![Read Ukrainian text: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-languages.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Languages.ipynb) · [ukrainian.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/ukrainian.png)
+
+
 ## Several languages on the page?
 
 ```python

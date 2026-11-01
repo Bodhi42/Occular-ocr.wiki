@@ -4,6 +4,15 @@ Some letters look alike, especially on blurry scans. A language model uses word 
 
 **It's already on.** You don't need another setting for normal use.
 
+## Inspect the scores, then compare decoding
+
+The notebook prints eight line scores and the first five lines with the language model on and off. The excerpts are selected explicitly in the code.
+
+![Inspect recognition confidence: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-confidence.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Confidence.ipynb) · [receipt.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt.jpg)
+
+
 ## Try reading without language context
 
 For unusual names or identifiers, it can be useful to compare:

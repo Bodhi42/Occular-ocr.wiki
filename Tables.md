@@ -1,13 +1,6 @@
 # Get a table out of a document
 
-Suppose an invoice contains this:
-
-| Item | Quantity |
-|---|---|
-| Paper | 2 |
-| Pens | 3 |
-
-You want to keep the relationship between each item and its quantity. Turn on tables:
+Keep invoice values in their rows and columns with `tables=True`.
 
 ```python
 from occular import ocr
@@ -15,7 +8,13 @@ from occular import ocr
 print(ocr("invoice.png", tables=True))
 ```
 
-Occular looks for the table, works out its rows and columns, and puts the recognized text into cells. The text output uses Markdown tables, like the example above.
+## The detected grid and its cells
+
+This invoice contains a bank-details table and an item table. The notebook selects the last table, prints its grid size and cells, and displays its crop. Deskew is disabled here to keep the crop aligned with the original image.
+
+![Read cells from an invoice: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-tables.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Tables.ipynb) · [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png)
 
 ## Need to use the cells in your app?
 

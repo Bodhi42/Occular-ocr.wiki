@@ -2,7 +2,13 @@
 
 Is the whole page tilted, turned sideways, or curved? Pick the example that looks like your document.
 
-![Three different problems: a tilted scan, a sideways page and curved text lines](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/straighten.svg)
+## A tilted scan before and after correction
+
+The notebook calls the deskew routine directly so you can see the corrected pixels. Normal OCR uses it automatically.
+
+![Straighten a tilted scan: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-deskew.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Deskew.ipynb) · [tilted.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/tilted.jpg)
 
 ## The scan leans a few degrees
 
@@ -23,6 +29,16 @@ from occular import ocr
 
 text = ocr("sideways-photo.jpg", orientation=True)
 ```
+
+## A sideways page turned upright
+
+The displayed image is the model's actual correction. The cell prints its rotation and confidence.
+
+![Turn a sideways page upright: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-orientation.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Orientation.ipynb) · [sideways.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sideways.png)
+
+
 
 Occular tries to turn the page upright before reading it. If it isn't confident about the direction, it leaves the page as it is.
 

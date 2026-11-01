@@ -21,6 +21,16 @@ The PDF OCR path applies deskew but does not invoke the image-path orientation o
 
 ## PDF coordinates
 
+### Compare points and pixels on the same page
+
+The first output is in PDF points. The forced OCR output is in pixels at 144 DPI. The cells print rounded corners so the scale difference is easy to see.
+
+![PDF points and OCR pixels: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-coordinates.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Coordinates.ipynb) · [text.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf)
+
+
+
 <details>
 <summary>Units, transforms and extraction behavior</summary>
 

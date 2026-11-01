@@ -2,7 +2,13 @@
 
 On a two-column page, reading straight across can mix unrelated sentences. Reading order tells Occular to finish one text block before moving to the next.
 
-![A two-column page: top-to-bottom sorting mixes the columns, while reading order groups each column](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/reading-order.svg)
+## Compare the first lines in both modes
+
+The example prints the first eight lines from each mode. With reading order enabled, the left article continues instead of alternating with the right column.
+
+![Read columns in order: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-reading-order.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Reading-order.ipynb) · [columns.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/columns.png)
 
 **It's already on.** Start with the normal call:
 
@@ -23,6 +29,16 @@ page = LayoutDetector().detect("page.png")
 for area in page.regions:
     print(area.label, area.bbox)
 ```
+
+## Find the page areas yourself
+
+This draws the returned regions with ordinary Matplotlib rectangles.
+
+![Locate page regions: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-layout-regions.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Layout-regions.ipynb) · [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png)
+
+
 
 For example, an area may be labeled `Text`, `Table` or `Picture`. Its box tells you where it is on the image.
 

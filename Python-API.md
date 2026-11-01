@@ -1,5 +1,14 @@
 # Python: pick the result you need
 
+## What one line record contains
+
+The example prints text, confidence and four corners for three lines. Rounding the displayed numbers is done explicitly in the cell.
+
+![Read text, coordinates and confidence: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-python-results.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Python-results.ipynb) · [receipt.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt.jpg)
+
+
 ## Just text
 
 ```python

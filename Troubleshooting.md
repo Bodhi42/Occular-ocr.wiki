@@ -6,6 +6,15 @@ Find the symptom closest to yours. Change one thing at a time so you can see wha
 
 It probably contains an old OCR layer. [Force fresh recognition →](PDFs-and-coordinates#the-pdf-already-has-text-but-its-wrong)
 
+## Reproduce an incorrect PDF text layer
+
+This synthetic PDF deliberately contains an incorrect hidden text layer. The first call extracts it; `force_ocr=True` reads the printed invoice instead.
+
+![Read past an incorrect PDF text layer: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-fix-old-ocr.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Fix-old-OCR.ipynb) · [old-ocr.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/old-ocr.pdf)
+
+
 ## Two columns are mixed together
 
 Keep `reading_order=True`, which is the default. If this is a PDF, check whether you're extracting existing text rather than running OCR. [Reading order explained →](Layout-and-reading-order)

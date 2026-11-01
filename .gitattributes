@@ -1,0 +1,2 @@
+# Preserve PDF example files byte for byte.
+*.pdf binary

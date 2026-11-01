@@ -12,6 +12,15 @@ model_info()
 
 This prints a report; it doesn't download missing files.
 
+## Check the files on your machine
+
+The readiness checks return booleans. `model_info()` prints the model inventory. Paths and downloaded files will differ on your machine.
+
+![Check locally available models: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-model-status.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Model-status.ipynb)
+
+
 ## Use Occular without internet
 
 1. On a connected machine, run OCR with the settings and languages you will use.

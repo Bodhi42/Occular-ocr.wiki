@@ -14,6 +14,15 @@ for text in ocr("document.pdf"):
 
 You get one string per page.
 
+## See which path each PDF takes
+
+The same synthetic page is supplied as selectable text and as a scan. The printed `method` changes from `text` to `ocr`; forcing OCR also re-reads the selectable page.
+
+![PDF text extraction or OCR?: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-pdf-pages.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/PDF-pages.ipynb) · [text.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf) · [scan.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/scan.pdf)
+
+
 ## The PDF already has text, but it's wrong
 
 An old OCR layer can contain mistakes. By default, Occular extracts that text rather than correcting it. To read the page image again:

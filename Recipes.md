@@ -1,5 +1,15 @@
 # Copy a working example
 
+## Write the files and inspect the CSV
+
+The notebook saves the line/table JSON and exports the final invoice table to CSV. It then prints the CSV file exactly as saved. Check recognized numbers before using them.
+
+![Save tables as JSON and CSV: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-export-results.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Export-results.ipynb) · [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png)
+
+[Download runnable examples](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Occular-OCR-examples.zip).
+
 ## Save text and tables as JSON
 
 ```python

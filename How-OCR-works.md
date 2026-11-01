@@ -14,6 +14,15 @@ from occular import ocr
 print(ocr("scan.png"))
 ```
 
+## The lines the reader found
+
+Green outlines mark detected text lines. The text above the image comes from OCR. This drawing example uses `deskew=False` so its boxes stay aligned with the input.
+
+![Find and read text lines: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-text-lines.png)
+
+[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Text-lines.ipynb) · [receipt.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt.jpg)
+
+
 ## What do the extra features add?
 
 | Feature | Example of when it helps |

@@ -34,6 +34,14 @@ You get one `.txt` file per input file in `./out`. Files must be directly in `./
 
 Use `python -m occular` in place of `ocr` if you want to select a particular Python environment. Run `ocr --help` for the full list.
 
+## Save a JSON result from the terminal
+
+The first command writes `result.json`. The second displays that file in a Linux/macOS terminal.
+
+![Actual terminal commands saving and displaying an OCR JSON file](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/terminal-save-json.png)
+
+[Download sample.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sample.png).
+
 <details>
 <summary>Batch naming, JSON and other details</summary>
 

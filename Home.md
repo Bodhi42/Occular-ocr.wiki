@@ -1,6 +1,6 @@
 # Get text out of your documents
 
-Have a scan, a photo or a PDF? Occular-OCR reads the text so you can copy it, search it or use it in your own app.
+Occular-OCR is an all-in-one OCR toolkit built specifically for document processing.
 
 ## Try it
 

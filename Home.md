@@ -1,78 +1,40 @@
-🌐 **English** · **[Переключиться на русский →](Home-RU)**
+**English** · [Русский](Home-RU)
 
-# Get text out of your documents
+# Occular-OCR
 
-Occular-OCR is an all-in-one OCR toolkit built specifically for document processing.
+Occular-OCR is a Python library for reading text from scans, photos, and PDFs. It recognizes Russian and English by default. You can also retrieve line coordinates, reading order, and table structure.
 
-Read scans and document photos into reusable text; recover page order and table cells when you need them.
+## From receipt to text
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+![Receipt header](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-header-pao.png)
 
-## Document → result
-
-The notebook recognizes the whole synthetic receipt. To make the comparison readable, Matplotlib shows only its header, and `print()` selects the first four OCR lines:
-
-![Selected receipt header, displayed by the actual Matplotlib cell](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/receipt-header.png)
+Download the [receipt](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-pao.png) and print the first four lines.
 
 ```python
 from occular import ocr
 
-text = ocr("receipt.jpg")
-print("FIRST FOUR LINES — full image recognized")
+text = ocr("receipt-pao.png")
 print("\n".join(text.splitlines()[:4]))
 ```
-
-Actual selected text (the notebook also prints the excerpt label):
 
 ```text
 СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
 ул. Белинского, 32
-00О «Волга-Ритейл»
+ПАО «Волга-Ритейл»
 ИНН 5260998741
 ```
 
-The third line contains `00О` instead of `ООО`: OCR output needs review. [Run the complete image-to-text example](Getting-started#read-the-supplied-image), or open the receipt notebook below.
+## Where to start
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+[Quick start](Getting-started) · [How Occular-OCR works](How-OCR-works) · [Python API](Python-API)
 
-![A Jupyter notebook with all code visible: Matplotlib displays the receipt and print displays the OCR text](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/jupyter-matplotlib-print.png)
-
-</details>
-
-[Download the notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Simple-OCR.ipynb) · [Receipt image](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/receipt.jpg)
-
-## Try it
-
-Run these commands in your **terminal**.
-
-Install once:
-
-```bash
-python -m pip install "occular-ocr==0.5.1"
-```
-
-Read a document:
-
-```bash
-ocr scan.png
-```
-
-![A terminal running ocr scan.png and printing the recognized text](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/terminal-cli.png)
-
-[Download the example scan](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/scan.png)
-
-The text appears in your terminal. You can use `scan.pdf` instead. The first run downloads the models, so it takes longer.
-
-**Using Python or Jupyter?** [Start with this three-line example →](Getting-started)
-
-## What would you like to do?
-
-- **Fix a tilted or sideways photo** → [Straighten the page](Preprocessing)
-- **Read a page with two columns** → [Keep the right reading order](Layout-and-reading-order)
-- **Get a table out of an invoice** → [Recognize tables](Tables)
-- **Read a PDF with an old or broken text layer** → [Work with PDFs](PDFs-and-coordinates)
-- **Read Ukrainian, Kazakh or another supported language** → [Choose a language](Languages)
-- **Process a folder of scans** → [Use the command line](Command-line)
-
-Something looks wrong? [Find your symptom here →](Troubleshooting)
+| Task | Guide |
+|---|---|
+| Rotate a photo or straighten a scan | [Preprocessing](Preprocessing) |
+| Read a page with multiple columns | [Reading order](Layout-and-reading-order) |
+| Extract rows, columns, and cells | [Tables](Tables) |
+| Process a PDF and draw boxes around text | [PDFs and coordinates](PDFs-and-coordinates) |
+| Choose a recognition language | [Languages](Languages) |
+| Run the library offline | [Models and offline use](Models-and-offline-use) |
+| Save results as JSON, CSV, or TXT | [Recipes](Recipes) |
+| Diagnose a problem | [Troubleshooting](Troubleshooting) |

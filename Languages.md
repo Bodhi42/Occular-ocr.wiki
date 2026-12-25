@@ -1,12 +1,21 @@
-🌐 **English** · [Русский](Languages-RU)
+**English** · [Русский](Languages-RU)
 
-# Choose a language
+# Supported languages
 
-Read a supported Cyrillic-language document with its own recognizer and decoding configuration, instead of treating every line as Russian or English.
+Occular-OCR supports 14 languages. By default it uses a shared model for Russian and English. Pass `languages="auto"` to detect the language across all 14.
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+| Document language | Python | Command line |
+|---|---|---|
+| Russian and English | `ocr("page.png")` | `ocr page.png` |
+| Ukrainian | `ocr("page.png", languages=["uk"])` | `ocr page.png --lang uk` |
+| Russian and Ukrainian | `ocr("page.png", languages=["ru", "uk"])` | `ocr page.png --lang ru,uk` |
+| Unknown | `ocr("page.png", languages="auto")` | `ocr page.png --lang auto` |
 
-**Russian and English work by default.** For another supported language, tell Occular which one to expect:
+## When you know the language
+
+Use `uk` for this Ukrainian application. The library applies Ukrainian settings to every line, including the short heading and date.
+
+![Application written in Ukrainian](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/ukrainian.png)
 
 ```python
 from occular import ocr
@@ -15,52 +24,66 @@ text = ocr("ukrainian.png", languages=["uk"])
 print(text)
 ```
 
-## A Ukrainian input and its text
-
-The linked input is a synthetic Ukrainian request. With `languages=["uk"]`, the code above returns:
-
 ```text
 Заява
 Прошу надати відпустку з 12 березня.
 Дата: 10.03.2026
 ```
 
-Compare the spelling with the input shown in the real run below. Choosing a code routes recognition; it does not translate the text.
+[ukrainian.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/ukrainian.png) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Languages.ipynb)
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+## Multilingual pages
 
-![Read Ukrainian text: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-languages.png)
+The [notice](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/bilingual.png) below repeats the same message in Russian and Ukrainian. Specify both codes so the library can choose between them for each line.
 
-</details>
+![First two lines recognized in Russian and the next two in Ukrainian](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/line-languages.png)
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Languages.ipynb) · [ukrainian.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/ukrainian.png)
-
-
-## Several languages on the page?
+The labels on the right show the language selected for each line. They appear only in the illustration. `ocr()` returns the text alone.
 
 ```python
 from occular import ocr
 
-text = ocr("mixed.png", languages=["ru", "kk"])
+text = ocr("bilingual.png", languages=["ru", "uk"])
+print(text)
 ```
 
-Occular tries to choose a language for each line. If you don't know the languages in advance, use `languages="auto"`.
+```text
+Прием документов
+Заявления принимаются до конца апреля.
+Прийом документів
+Заяви приймаються до кінця квітня.
+```
 
-**Give it the language when you know it.** Short lines and similar languages are harder to distinguish automatically.
+If you do not know which languages to expect, enable automatic detection.
 
-## Supported languages
+```python
+text = ocr("bilingual.png", languages="auto")
+```
+
+Both modes choose one language for the entire line. If a line mixes two languages, individual words share the same setting.
+
+## Language codes
 
 | Language | Code | Language | Code |
 |---|---|---|---|
-| Russian | `ru` | English | `en` |
-| Bashkir | `ba` | Belarusian | `be` |
-| Bulgarian | `bg` | Chuvash | `cv` |
-| Kazakh | `kk` | Kyrgyz | `ky` |
-| Macedonian | `mk` | Mongolian | `mn` |
-| Serbian | `sr` | Tajik | `tg` |
-| Tatar | `tt` | Ukrainian | `uk` |
+| English | `en` | Macedonian | `mk` |
+| Bashkir | `ba` | Mongolian | `mn` |
+| Belarusian | `be` | Russian | `ru` |
+| Bulgarian | `bg` | Serbian | `sr` |
+| Kazakh | `kk` | Tajik | `tg` |
+| Kyrgyz | `ky` | Tatar | `tt` |
+| Ukrainian | `uk` | Chuvash | `cv` |
 
-The additional-language model reads Cyrillic script. A language code doesn't add every writing system that language may use.
+The 12 additional languages support Cyrillic script. For example, `sr` is for Serbian written in Cyrillic.
 
-From the terminal: `ocr document.png --lang uk`. Multiple CLI codes use commas: `--lang ru,kk`. In Python, use a list as shown above.
+## How the library selects a model
+
+Occular-OCR 0.5.2 uses two recognizers. One handles Russian and English and the other covers the remaining 12 languages.
+
+- **Russian and English.** Both use the same model. English phrases in a Russian document require no configuration changes.
+- **One additional language.** The library applies the corresponding decoding settings directly. For example, Ukrainian uses a Ukrainian language model.
+- **Mixed documents.** For `ru` and `uk`, the library first produces a preliminary reading of each line and identifies its language from character sequences. The Russian-English model processes Russian lines again, while Ukrainian lines use `uk` decoding settings.
+
+Short lines such as dates and document numbers contain few language clues. Specify the language explicitly if you know it applies to the entire document.
+
+[Decoding and confidence](https://github.com/Bodhi42/Occular-ocr/wiki/Decoding-and-confidence) · [Models and offline use](https://github.com/Bodhi42/Occular-ocr/wiki/Models-and-offline-use) · [Command line](https://github.com/Bodhi42/Occular-ocr/wiki/Command-line)

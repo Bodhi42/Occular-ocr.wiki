@@ -1,22 +1,34 @@
-🌐 **English** · [Русский](Preprocessing-RU)
+**English** · [Русский](Preprocessing-RU)
 
-# Straighten a difficult page
+# Image preprocessing
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+Occular-OCR supports three geometric corrections. If you enable all three, the library applies them in the order shown before detecting text.
 
-Use deskew for a small tilt, orientation for a quarter-turn, and dewarping for bent text lines. These change the pixels before recognition; they do not repair spelling afterward.
+| Task | Method | Parameter | Default |
+|---|---|---|---|
+| Straighten a slightly tilted scan | FHT | `deskew` | On |
+| Rotate a page by 90°, 180°, or 270° | OriNet | `orientation` | Off |
+| Straighten curved lines | UVDoc | `unwarp` | Off |
 
-| Your input | Choose | Default |
-|---|---|---|
-| Scan leans a few degrees | `deskew=True` | On |
-| Whole image is rotated 90°, 180° or 270° | `orientation=True` | Off |
-| Text curves near a book spine | `Settings(unwarp=True)` | Off |
+## 1. Deskewing
 
-Start with the correction matching the visible problem; flat, upright scans usually need only the defaults.
+If the sheet was tilted on the scanner, the text lines will slope. Occular-OCR uses the fast Hough transform (FHT) to estimate the overall skew and rotates the page to compensate.
 
-## A tilted scan before and after correction
+![Top of a document before and after a 5.8° correction](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/deskew.png)
 
-The supplied `tilted.jpg` leans a few degrees. The notebook uses the same deskew routine directly, then displays both images:
+### Usage
+
+Deskewing is on by default. Pass `deskew=False` to turn it off.
+
+```python
+from occular import ocr
+
+text = ocr("tilted.jpg", deskew=True)
+```
+
+### Get the straightened image
+
+`deskew_image()` returns the image and the correction angle in degrees. You can call it directly without running OCR.
 
 ```python
 import numpy as np
@@ -24,50 +36,35 @@ from PIL import Image
 from occular.deskew import deskew_image
 
 image = np.array(Image.open("tilted.jpg").convert("RGB"))
-straight, angle = deskew_image(image)
-print("Applied correction:", angle, "degrees")
-```
+corrected, angle = deskew_image(image)
 
-Actual output:
+print(angle)
+Image.fromarray(corrected).save("corrected.png")
+```
 
 ```text
-Applied correction: 5.8 degrees
+5.8
 ```
 
-Normal OCR already applies this correction; this low-level call makes its pixel effect visible. Open the run to compare before and after.
+[tilted.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/tilted.jpg) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Deskew.ipynb)
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+## 2. Page orientation
 
-![Straighten a tilted scan: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-deskew.png)
+OriNet estimates how far the page has rotated clockwise. The illustration shows the same document in all four orientations.
 
-</details>
+![Document in four orientations](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/orientation.png)
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Deskew.ipynb) · [tilted.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/tilted.jpg)
+The library rotates the page in the opposite direction. If confidence falls below `0.8`, it leaves the image unchanged.
 
-## The scan leans a few degrees
-
-**You usually don't need to do anything.** Small-angle correction, called *deskew*, is already on.
+### Usage
 
 ```python
 from occular import ocr
 
-text = ocr("tilted-scan.png")
+text = ocr("sideways.png", orientation=True)
 ```
 
-## The photo is sideways or upside down
-
-Turn on page orientation:
-
-```python
-from occular import ocr
-
-text = ocr("sideways-photo.jpg", orientation=True)
-```
-
-## A sideways page turned upright
-
-For `sideways.png`, the notebook calls the orientation model and shows its correction:
+### Get the orientation and corrected image
 
 ```python
 import numpy as np
@@ -75,120 +72,84 @@ from PIL import Image
 from occular.orientation import OrientationDetector
 
 image = np.array(Image.open("sideways.png").convert("RGB"))
-upright, angle, score = OrientationDetector().correct(image)
-print("Page rotation:", angle, "degrees")
-print("Confidence:", round(score, 3))
-```
+detector = OrientationDetector()
+corrected, angle, score = detector.correct(image)
 
-Actual output:
+print(angle)
+print(round(score, 3))
+Image.fromarray(corrected).save("corrected.png")
+```
 
 ```text
-Page rotation: 90 degrees
-Confidence: 0.964
+90
+0.964
 ```
 
-The **90°** page rotation is a different task from the **5.8°** deskew above. Open the run to see the page upright.
+The page in `sideways.png` is rotated 90° clockwise. The library rotated it 90° counterclockwise to bring it upright.
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+[sideways.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sideways.png) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Orientation.ipynb)
 
-![Turn a sideways page upright: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-orientation.png)
+## 3. Page unwarping
 
-</details>
+In photos of open books, lines often curve near the spine. UVDoc estimates the shape of the page and flattens it.
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Orientation.ipynb) · [sideways.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sideways.png)
+![Synthetic page before and after UVDoc processing](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/unwarp.png)
 
+The right side shows the UVDoc result for `curved.png`. To use it directly for OCR, set `unwarp="always"`.
 
-
-Occular tries to turn the page upright before reading it. If it isn't confident about the direction, it leaves the page as it is.
-
-## The page curves near a book spine
-
-Try dewarping. It attempts to flatten the page before reading:
+### Usage
 
 ```python
 from occular import OCRPipeline, Settings
 
-reader = OCRPipeline(Settings(unwarp=True))
-text = reader.get_text("book-photo.jpg")
-print(text)
+pipeline = OCRPipeline(Settings(unwarp=True))
+lines = pipeline.process_image("curved.png")
+
+for line in lines:
+    print(line["text"])
 ```
 
-This recognizes both the original and flattened candidates and compares a text-length/confidence heuristic. It keeps the flattened candidate only if its score is sufficiently higher. That is not measured reading accuracy: it takes longer and can still choose incorrectly. Test it on your actual curved pages.
+### Modes
 
-## A curved page before and after UVDoc
+| Value | Behavior |
+|---|---|
+| `False` | Skip unwarping |
+| `True` | Run OCR on both versions and compare results |
+| `"always"` | Run OCR only on the flattened page |
 
-This supplied input is synthetic: straight text was bent along a smooth curve. The following direct call exposes the actual flattened candidate, using the same default UVDoc model as `unwarp=True`:
+With `unwarp=True`, the library runs OCR twice. For each version, it multiplies each line’s length by its recognition confidence and sums the products.
 
-```python
-import cv2
-from occular.unwarp_uvdoc import UVDocUnwarper
+$$
+S = \sum_{i=1}^{N} L_i \cdot C_i
+$$
 
-image = cv2.imread("curved.png")
-flat = UVDocUnwarper(model_id="Shivin11/occular-uvdoc").unwarp(image)
-print("Input and candidate dimensions:", image.shape, flat.shape)
-```
+Here $N$ is the number of lines, $L_i$ is the character count of line $i$, and $C_i$ is its recognition confidence.
 
-The notebook uses ordinary Matplotlib to display the upper part of each image. The title and text baselines become nearly horizontal; no output pixels were manually retouched:
+The library selects the flattened page only if its score exceeds the original by more than 5%.
 
-![Actual UVDoc candidate compared with the synthetic curved input](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/dewarp-comparison.png)
+For `curved.png` in Occular-OCR 0.5.2, the score rose from 419.58 to 429.98, about 2.5%. With `unwarp=True`, the library therefore kept the original page’s OCR result.
 
-A visible flattening is not proof of correct text. Run the normal guarded pipeline too; `deskew=False` isolates dewarping in this comparison:
+[curved.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/curved.png) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Dewarp.ipynb)
+
+## Combine corrections
 
 ```python
 from occular import OCRPipeline, Settings
 
-original = OCRPipeline(Settings(deskew=False, reading_order=False))
-guarded = OCRPipeline(Settings(deskew=False, reading_order=False, unwarp=True))
-plain = original.process_image("curved.png")
-chosen = guarded.process_image("curved.png")
-original_score = sum(len(x["text"]) * x["confidence"] for x in plain)
-guarded_score = sum(len(x["text"]) * x["confidence"] for x in chosen)
-print("Original score:", round(original_score, 2))
-print("Guarded score:", round(guarded_score, 2))
-print("ORIGINAL — first 3 lines")
-for line in plain[:3]:
-    print(line["text"])
-print("GUARDED — first 3 lines")
-for line in chosen[:3]:
-    print(line["text"])
+settings = Settings(
+    deskew=True,
+    orientation=True,
+    unwarp=True,
+)
+
+pipeline = OCRPipeline(settings)
+lines = pipeline.process_image("document.jpg")
 ```
 
-Actual output:
+## Practical considerations
 
-```text
-Original score: 248.95
-Guarded score: 433.13
-ORIGINAL — first 3 lines
-DOCUMENT PROCESSING NOTES
-scanned page may lean edges
-skew corrects that small anale
-GUARDED — first 3 lines
-DOCUMENT PROCESSING NOTES
-A scanned page may lean a few degrees.
-Deskew corrects that small angle.
-```
+- `deskew=False` also disables automatic orientation correction for individual lines.
+- In 0.5.2, render PDF pages as images first to use `orientation` and `unwarp`.
+- Text coordinates refer to the image after geometric correction.
 
-The guarded score increased from **248.95** to **433.13**, so the default comparison selected its flattened candidate on this input. Its first lines also read more accurately against the supplied source. These scores measure the release's heuristic, not accuracy or calibrated confidence; this synthetic example does not establish performance on real book photos.
-
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
-
-![Actual executed notebook with all code visible](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-dewarp.png)
-
-</details>
-
-[Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Dewarp.ipynb) · [curved.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/curved.png) · [Run these examples](Getting-started#run-the-notebooks)
-
-**For PDFs:** in version 0.5.1, orientation and dewarping work through the image path. [Render PDF pages to images first →](Recipes#straighten-photographed-pages-inside-a-pdf)
-
-<details>
-<summary>More control: disable deskew or always dewarp</summary>
-
-Use `ocr("scan.png", deskew=False)` to disable the default deskew handling. This also disables its per-line orientation handling.
-
-`OCRPipeline(Settings(unwarp="always"))` skips the original-versus-flattened comparison. Use it only after checking that it helps your images; flat scans can get worse.
-
-[Geometry and dewarping details →](Technical-notes#preprocessing)
-
-</details>
+[PDF processing](https://github.com/Bodhi42/Occular-ocr/wiki/PDFs-and-coordinates) · [Python API](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API)

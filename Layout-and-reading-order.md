@@ -1,135 +1,102 @@
-🌐 **English** · [Русский](Layout-and-reading-order-RU)
+**English** · [Русский](Layout-and-reading-order-RU)
 
-# Read columns in the right order
+# Page layout and reading order
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+The newspaper headline “Речной вокзал откроют после ремонта в мае” (“River terminal to reopen in May after renovations”) spans two lines. Sorting by vertical position alone inserts an ice warning from the adjacent column just before the final word, “мае” (“May”).
 
-On a two-column page, reading straight across can mix unrelated sentences. Reading order tells Occular to finish one text block before moving to the next.
+By default, Occular-OCR uses page layout to determine reading order. The setting is `reading_order=True`.
 
-## Compare the first lines in both modes
+## Compare line order
 
-Correctly recognized words are still hard to read when lines alternate between unrelated columns. Here is the upper part of the input, shown at a readable scale:
+The numbers in the margins show line positions in the OCR output. In both versions, the newspaper name and issue details come first.
 
-![Upper part of both columns from the actual Matplotlib output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/columns-detail.png)
+![Line order with layout analysis off and on](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/reading-order.png)
 
-English key: the **left** headline says the river station will reopen in May; the **right** paragraph warns drivers about ice. In the output, `Речной вокзал...` is the station headline and `мае` means “in May”; `Автомобилистов...` begins the drivers' warning. The default should keep those stories separate.
+With `reading_order=False`, the headline occupies positions **4 and 6**. Line 5 comes from the right column. With `reading_order=True`, the headline occupies consecutive positions **3 and 4**, followed by the article about the terminal.
 
-This changes the sequence, using the same full input:
+### Compare both modes on the same image
+
+Download [columns.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/columns.png) and place it next to the script.
 
 ```python
-from occular import ocr
+from occular import ocr_detailed
 
-plain = ocr("columns.png", reading_order=False)
-ordered = ocr("columns.png", reading_order=True)
-print("TOP TO BOTTOM — first 8 lines")
-print("\n".join(plain.splitlines()[:8]))
-print("\nREADING ORDER — first 8 lines")
-print("\n".join(ordered.splitlines()[:8]))
+plain = ocr_detailed("columns.png", reading_order=False)
+ordered = ocr_detailed("columns.png", reading_order=True)
+
+for lines in (plain, ordered):
+    for n, line in enumerate(lines, start=1):
+        if line["text"].startswith("Речной вокзал") or line["text"] == "мае":
+            print(n, line["text"])
+    print()
 ```
-
-Actual excerpts (the first eight lines in each mode):
 
 ```text
-TOP TO BOTTOM — first 8 lines
-ВЕСТНИК ПРИВОЛЖЬЯ
-Выпуск № 7 (412) - четверг. 19 февраля 2026 года - цена свободная
-Автомобилистовросят учитывать гололедицу на
-Речной вокзал откроют после ремонта в
-мостах и подъезда к городу
-мае
-Дорожникизакончат развязкунагод
-Работы на здании речного вокзала, закрытого для
+4 Речной вокзал откроют после ремонта в
+6 мае
 
-READING ORDER — first 8 lines
-ВЕСТНИК ПРИВОЛЖЬЯ
-Выпуск № 7 (412) - четверг. 19 февраля 2026 года - цена свободная
-Речной вокзал откроют после ремонта в
-мае
-Работы на здании речного вокзала, закрытого для
-пассажиров два года назад, выходят на финальную
-стадию, Подрядчик заменил кровлю восстановил
-лепнину центрального зала и смонтировал новую
+3 Речной вокзал откроют после ремонта в
+4 мае
 ```
 
-Without ordering, the right-column warning interrupts the left-column station headline. With ordering, `Речной вокзал...` is followed by its continuation `мае` and the station article. Spelling errors remain: this feature arranges lines; it does not correct their words.
+In this example, Occular-OCR 0.5.2 returned the same 79 lines in both modes. Only their order changed.
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+## How the library determines reading order
 
-![Read columns in order: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-reading-order.png)
+The layout model detects headings, paragraphs, tables, and other regions. In this newspaper excerpt, blue marks headings and green marks text blocks.
 
-</details>
+![Page regions using coordinates from LayoutDetector](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/layout-blocks.png)
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Reading-order.ipynb) · [columns.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/columns.png)
+1. For each line, the library calculates the fraction of its area covered by each candidate block.
+2. It assigns the line to the block with the highest coverage if that coverage exceeds 30%. Otherwise, the line becomes a separate block.
+3. The reading order model arranges the blocks. Lines within a block run from top to bottom.
 
-**It's already on.** Start with the normal call:
+### Find the block a line belongs to
+
+With `reading_order` enabled, `ocr_detailed()` adds a region index (`layout_region`) and type (`layout_label`) to each line. Consider lines 3–5 from the previous example.
 
 ```python
-from occular import ocr
-
-print(ocr("columns.png"))
+for n, line in enumerate(ordered[2:5], start=3):
+    print(n, line["layout_region"], line["layout_label"])
 ```
 
-The layout model finds page areas such as paragraphs and headings. Another model uses those areas to decide what should come next. Complex pages can still need checking.
+```text
+3 21 SectionHeader
+4 21 SectionHeader
+5 1 Text
+```
 
-## Find page areas for your app
+Both headline lines belong to region 21, and the article starts in region 1. The region index is the position in the detector’s list. The sequence of lines in `ordered` gives the reading order. Both fields are `None` for unmatched lines.
 
-Use this separately when you need region labels and locations:
+## Get page regions for your application
+
+Call `LayoutDetector` directly if you only need region coordinates and types. This skips text recognition.
 
 ```python
 from occular import LayoutDetector
 
-page = LayoutDetector().detect("invoice.png")
-print("Image size:", page.width, page.height)
-for region in page.regions[:5]:
-    print(region.label, round(region.score, 2))
-```
+page = LayoutDetector().detect("columns.png")
+print(page.width, page.height)
 
-Actual output:
+for region in page.regions[:2]:
+    box = tuple(round(v) for v in region.bbox)
+    print(region.label, round(region.score, 2), box)
+```
 
 ```text
-Image size: 1654 2339
-Text 0.97
-Text 0.96
-Table 0.96
-SectionHeader 0.94
-Text 0.93
+1654 2339
+Text 0.97 (141, 1388, 802, 1607)
+Text 0.97 (141, 386, 800, 606)
 ```
 
-The notebook draws the returned regions with ordinary Matplotlib rectangles. This is a selected invoice crop; the larger labels identify the predicted areas:
+| Field | Meaning |
+|---|---|
+| `label` | Region type, such as `Text`, `SectionHeader`, `Table`, or `Picture` |
+| `score` | Detector confidence for the region |
+| `bbox` | Top-left and bottom-right corners in pixels, `(x1, y1, x2, y2)` |
 
-![Legible region labels over the selected invoice crop](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/layout-regions-detail.png)
+For a `Table` region, the detector returns the bounds of the entire table. Enable [table recognition](https://github.com/Bodhi42/Occular-ocr/wiki/Tables) to get individual cells.
 
-Direct layout detection returns regions sorted by confidence, not reading sequence. Boxes use `(x1, y1, x2, y2)` pixels of this exact input image; scores indicate detection confidence.
+When extracting an existing text layer from a [PDF](https://github.com/Bodhi42/Occular-ocr/wiki/PDFs-and-coordinates), the library skips the OCR reading order model.
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
-
-![Locate page regions: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-layout-regions.png)
-
-</details>
-
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Layout-regions.ipynb) · [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png)
-
-
-
-For example, an area may be labeled `Text`, `Table` or `Picture`. Its box tells you where it is on the image.
-
-Finding a `Table` area doesn't recover its cells. For that, [turn on table recognition](Tables). Finding a `Form` area doesn't extract named form fields.
-
-<details>
-<summary>Compare with simple top-to-bottom output</summary>
-
-```python
-from occular import ocr
-
-print(ocr("columns.png", reading_order=False))
-```
-
-This changes the ordering stage. Layout labels do not tell OCR to skip pictures or remove text.
-
-Existing-text PDF extraction bypasses layout-based OCR ordering. [PDF behavior →](PDFs-and-coordinates)
-
-[All labels, boxes and scores →](Technical-notes#layout)
-
-</details>
+[Python API](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API) · [Region types](https://github.com/Bodhi42/Occular-ocr/wiki/Technical-notes#layout)

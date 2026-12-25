@@ -1,85 +1,115 @@
-🌐 **English** · [Русский](Troubleshooting-RU)
+**English** · [Русский](Troubleshooting-RU)
 
-# Something looks wrong
+# Troubleshooting
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+| Symptom | What to check first |
+|---|---|
+| Missing PDF text or every line has confidence 1.0 | [Where the page text came from](#pdf-text-layer) |
+| Page is sideways or lines slope | [Rotation and skew](#rotation-and-skew) |
+| Columns are interleaved or table cells are missing | [Reading order and tables](#reading-order-and-tables) |
+| Boxes do not line up with text | [Coordinates](#coordinates) |
+| Missing line or incorrectly recognized word | [Detection and recognition](#detection-and-recognition) |
+| Out of memory, missing weights, or OCR fails to start | [Startup and resources](#startup-and-resources) |
 
-Find the symptom closest to yours. Change one thing at a time so you can see what helped.
+## PDF text layer
 
-## A PDF returns the same wrong text
+A PDF may contain text from an earlier OCR run. Sometimes only the page number is in the text layer and the rest appears solely in the scanned image. Occular OCR uses the existing text layer by default.
 
-It probably contains an old OCR layer. [Force fresh recognition →](PDFs-and-coordinates#the-pdf-already-has-text-but-its-wrong)
+Check the page’s `method` field. Download [check_pdf.py](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/check_pdf.py) and [text.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf) into one folder. Open a terminal there and run both commands.
 
-## Reproduce an incorrect PDF text layer
+```bash
+python check_pdf.py text.pdf
+python check_pdf.py text.pdf --force-ocr
+```
 
-This synthetic PDF deliberately contains an incorrect hidden text layer. The page image says `INVOICE 147`, but extraction returns unrelated old text:
+```text
+Страница 1 · text · строк 40
+Страница 1 · ocr · строк 42
+```
+
+The script prints the page number (Страница), method, and line count (строк).
+
+- `text` means the library extracted existing text. Every extracted line has `confidence=1.0`.
+- `ocr` means the library read the page image. Line breaks can differ, so the line count alone cannot tell you whether the text is complete.
+
+Replace `text.pdf` with your document path. If the affected page shows `text`, compare the passage in question with the result of forcing OCR.
 
 ```python
 from occular import OCRPipeline
 
 reader = OCRPipeline()
-existing = reader.get_text("old-ocr.pdf", workers=1)
-fresh = reader.get_text("old-ocr.pdf", force_ocr=True, workers=1)
-print("EXISTING TEXT LAYER")
-print(existing[0])
-print("\nFRESH OCR")
-print(fresh[0])
+pages = reader.process_pdf("text.pdf", force_ocr=True, workers=1)
+for line in pages[0]["results"]:
+    print(line["text"])
 ```
 
-Actual output:
+`force_ocr=True` applies to the entire document. The original PDF stays unchanged.
 
-```text
-EXISTING TEXT LAYER
-OLD INCORRECT TEXT LAYER
+## Rotation and skew
 
-FRESH OCR
-INVOICE147
-Paper:2packs
-Total:200.00
+**The page is sideways or upside down.** For photos, enable orientation detection for the entire page.
+
+```python
+from occular import ocr
+
+print(ocr("photo.jpg", orientation=True))
 ```
 
-Fresh OCR reads the visible invoice and preserves its actual recognition errors (missing spaces). It returns data without modifying the PDF.
+**Lines slope slightly.** Check that `deskew=True` is still enabled. If the lines curve near a book’s spine, try `unwarp=True`.
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+**The scan is inside a PDF.** In 0.5.2, `process_pdf()` skips `orientation` and `unwarp` even with `force_ocr=True`. Save the page as a PNG and process it as an image.
 
-![Read past an incorrect PDF text layer: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-fix-old-ocr.png)
+[More about preprocessing](https://github.com/Bodhi42/Occular-ocr/wiki/Preprocessing)
 
-</details>
+## Reading order and tables
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Fix-old-OCR.ipynb) · [old-ocr.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/old-ocr.pdf)
+**Lines from adjacent columns are interleaved.** Check that `reading_order=True` is enabled. For PDF pages with `method="text"`, the library reads the text layer. Run OCR with `force_ocr=True` to apply the reading order model.
 
+**You got text but no cells.** Create `reader = OCRPipeline(tables=True)` and request the table structure.
 
-## Two columns are mixed together
+| Document | Where to find tables |
+|---|---|
+| Image | `reader.process_image("page.png").tables` |
+| First PDF page | `reader.process_pdf("document.pdf", workers=1)[0]["tables"]` |
 
-Keep `reading_order=True`, which is the default. If this is a PDF, check whether you're extracting existing text rather than running OCR. [Reading order explained →](Layout-and-reading-order)
+If the list is empty, inspect the page as a separate image. Check that the entire table is in frame and column boundaries are visible.
 
-## A sideways photo is unreadable
+[Reading order](https://github.com/Bodhi42/Occular-ocr/wiki/Layout-and-reading-order) · [Tables](https://github.com/Bodhi42/Occular-ocr/wiki/Tables)
 
-Try `orientation=True`. For a tilted scan, deskew is already on. [See the three page corrections →](Preprocessing)
+## Coordinates
 
-## A table becomes a pile of text
+If the offset increases toward the page edge, check the scale first.
 
-Use `tables=True`. If you need cells in your app, read `.tables` for an image or `page["tables"]` for a PDF. [Table example →](Tables)
+- With `method="text"`, coordinates are in PDF points. Multiply by 2 for a 144 DPI image. For other resolutions, use `dpi / 72`.
+- With `method="ocr"`, coordinates are already in pixels. Render the page at the same DPI you passed to `process_pdf()`.
 
-## Some words or digits are wrong
+If the boxes appear rotated relative to the text, try `deskew=False`. For a photo, also disable `orientation` and `unwarp` temporarily to see whether preprocessing shifted the lines.
 
-Check that the image is sharp and the language is correct. Compare `lm=False` or the larger `recognizer="svtr_t"` on a few examples. Read important numbers back against the source image.
+[Box overlay examples](https://github.com/Bodhi42/Occular-ocr/wiki/PDFs-and-coordinates)
 
-## A whole line is missing
+## Detection and recognition
 
-The line may not have been detected. Inspect the original image for blur, very small text or poor contrast. With PDFs, also check for an incomplete existing text layer; forced OCR may help.
+Call `ocr_detailed()` and look for a `quad` box around the line in question.
 
-<details>
-<summary>Boxes, confidence, speed or installation problems</summary>
+**No box.** Check that the entire line is visible. For small print in a PDF, try increasing the rendering resolution from 300 to 400 DPI. Add `force_ocr=True` if the page has a text layer.
 
-- **Boxes don't line up:** preprocessing can move text; PDF extraction and OCR also use different units. [Coordinate details](Technical-notes#pdf-coordinates).
-- **Every confidence is 1.0:** existing PDF text uses a placeholder score. [Confidence explained](Decoding-and-confidence).
-- **Slow or out of memory:** try `workers=1`, then increase gradually. [Speed guide](Performance-and-GPU).
-- **Missing models offline:** run your actual settings once online and copy the complete required cache. [Offline guide](Models-and-offline-use).
-- **A setting is rejected:** check the [API page](Python-API); PDF options belong to `process_pdf()`.
-- **Installation/import failure:** use a clean virtual environment and run `python -m pip check`. Avoid mixing CPU/GPU ONNX Runtime packages or multiple OpenCV distributions.
+**The box is present but a word is incorrect.** Check the selected language. Run `lm=True` and `lm=False` on the same image. Compare the word against the original because the two modes calculate confidence differently.
 
-</details>
+[Language model and confidence](https://github.com/Bodhi42/Occular-ocr/wiki/Decoding-and-confidence)
 
-Still stuck? [Open an issue](https://github.com/Bodhi42/Occular-ocr/issues) with a small reproducible example, your command/code and the error message. A synthetic or redacted sample helps show what you expected.
+## Startup and resources
+
+**A large PDF exhausts memory.** Start with `reader.process_pdf("document.pdf", workers=1)`. If that works, try two workers and compare memory usage.
+
+**A model fails to load offline.** Run `from occular import model_info` followed by `model_info()` in the environment where you run OCR. Check the file paths. Tables, page rotation, and UVDoc require additional weights. [Prepare the models](https://github.com/Bodhi42/Occular-ocr/wiki/Models-and-offline-use)
+
+**Python reports an unexpected argument.** Check where you passed it. For example, set `tables` when creating `OCRPipeline` and pass `dpi`, `workers`, and `force_ocr` to `process_pdf()`. [Python API reference](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API)
+
+**Import fails.** Check the package version and dependencies in the environment that runs your application.
+
+```bash
+python -m pip show occular-ocr
+python -m pip check
+```
+
+If the problem persists, [open an issue on GitHub](https://github.com/Bodhi42/Occular-ocr/issues/new). Include the Python and Occular OCR versions, operating system, minimal code example, expected result, and full error message. Use a sample document free of personal or confidential information.

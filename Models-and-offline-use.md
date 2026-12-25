@@ -1,68 +1,77 @@
-🌐 **English** · [Русский](Models-and-offline-use-RU)
+**English** · [Русский](Models-and-offline-use-RU)
 
-# Where are the models?
+# Models and offline use
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+To run OCR on an isolated network, download the models on a computer with access to Hugging Face and transfer them with the library. This example sets up Occular OCR 0.5.2 on Linux and tests offline recognition on a Russian receipt.
 
-Prepare a machine for offline OCR by downloading the models before you disconnect. Occular downloads the files it needs on first use and reuses them later. Turning on tables or another language can trigger an additional download.
+## 1. Download the models
 
-To see what is available on your machine:
+Save [prepare_models.py](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/prepare_models.py), [check_offline.py](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/check_offline.py), and [receipt-header-pao.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-header-pao.png) in the same folder. Open that folder in a terminal and run these commands in a virtual environment.
 
-```python
-from occular import model_info
-
-model_info()
+```bash
+python -m pip install "occular-ocr==0.5.2"
+python prepare_models.py
 ```
 
-This prints a report; it doesn't download missing files.
+The script creates an `occular-models` folder. The seven files take up about 459 MiB.
 
-## Check the files on your machine
+| Component | Purpose | Size |
+| --- | --- | ---: |
+| DBNet detector | Finds text on the page | 96 MiB |
+| SVTR recognizer and character set | Reads detected lines | 29 MiB |
+| Two layout models | Identify blocks and determine reading order | 53 MiB |
+| Russian language model and dictionary | Help select a reading for each line | 280 MiB |
 
-These checks inspect local layout/reading-order weights without downloading them:
+Tables, orientation correction, unwarping, and additional languages require other models. Test any features you need on your own documents before transferring the files.
 
-```python
-from occular import layout_ready, reading_order_ready, Settings
+## 2. Transfer the files
 
-print("Layout weights available:", layout_ready())
-print("Reading-order weights available:", reading_order_ready())
-print("Default CPU threads:", Settings().resolved_threads())
+If the target computer already has the same version of Occular OCR, transfer just the `occular-models` folder, test script, and receipt. Use an archive to preserve symbolic links in the Hugging Face cache.
+
+```bash
+tar -czf offline.tar.gz occular-models check_offline.py receipt-header-pao.png
 ```
 
-Actual output on the example machine:
+If you also need to install the library offline, download packages on a computer with the same OS, architecture, and Python version as the target.
+
+```bash
+python -m pip download --only-binary=:all: -d wheels "occular-ocr==0.5.2"
+```
+
+Transfer the archive and `wheels` folder to the isolated network. Extract the archive with `tar -xzf offline.tar.gz`. Run the following command in the target virtual environment to install the local packages.
+
+```bash
+python -m pip install --no-index --find-links=wheels "occular-ocr==0.5.2"
+```
+
+## 3. Test recognition
+
+Run `python check_offline.py` on the offline computer. The script checks for reading order models and reads this receipt header.
+
+![Receipt header from ПАО «Волга-Ритейл»](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-header-pao.png)
 
 ```text
-Layout weights available: True
-Reading-order weights available: True
-Default CPU threads: 8
+reading_order_ready: True
+СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
+ул. Белинского, 32
+ПАО «Волга-Ритейл»
+ИНН 5260998741
 ```
 
-`True` means those required files were found, not that all optional models are installed or that inference succeeded. Run `model_info()` above to see the larger inventory. Paths, thread count and downloaded files differ by machine.
+## Use the models in your application
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+Set the paths **before importing** `occular`. Replace `/opt/occular-models` with the path to the transferred folder.
 
-![Check locally available models: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-model-status.png)
+```python
+import os
 
-</details>
+os.environ["HF_HUB_CACHE"] = "/opt/occular-models/hub"
+os.environ["OCCULAR_LM_DIR"] = "/opt/occular-models/lm-ru"
+os.environ["HF_HUB_OFFLINE"] = "1"
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Model-status.ipynb)
+from occular import ocr
 
+print(ocr("document.png"))
+```
 
-## Use Occular without internet
-
-1. On a connected machine, run OCR with the settings and languages you will use.
-2. Copy its model cache and any local model folders to the target machine.
-3. Repeat your OCR test with networking unavailable before relying on it.
-
-Test an actual scanned image. A PDF with selectable text might only exercise extraction and leave recognition models unprepared.
-
-<details>
-<summary>I need cache paths, environment variables or reproducible models</summary>
-
-Models usually come from the Hugging Face cache. Package-local `occular/weights/` files can take precedence. `HF_HOME` selects a cache root; `HF_HUB_OFFLINE=1` disables Hub network requests.
-
-Language models and UVDoc have separate lookup paths. Copying only the default detector and recognizer isn't enough for every optional feature.
-
-[Model files, local overrides and version pinning →](Technical-notes#models-and-offline-use)
-
-</details>
+`HF_HUB_OFFLINE=1` disables network requests from the Hugging Face client. If the library cannot find the models, run `from occular import model_info` followed by `model_info()` in the same environment. Compare the reported paths with the actual file locations. When copying the cache, preserve the `blobs`, `refs`, and `snapshots` directories.

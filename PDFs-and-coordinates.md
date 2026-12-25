@@ -1,93 +1,128 @@
-🌐 **English** · [Русский](PDFs-and-coordinates-RU)
+**English** · [Русский](PDFs-and-coordinates-RU)
 
-# Read a PDF
+# PDFs and line coordinates
 
-[Install 0.5.1 and get the sample files](Getting-started#run-the-notebooks).
+Occular-OCR chooses a method for each page. If the PDF text layer contains even one nonempty line, the library extracts that layer. Otherwise, it renders the page as an image and runs OCR.
 
-A PDF can hold selectable text, scanned images, or both. Occular chooses how to read each page:
+## Get the text
 
-- **Text is already there?** Extract it.
-- **The page is an image?** Run OCR on it.
+For PDFs, `ocr()` returns a list of strings. Each string contains one page’s full text, including line breaks.
 
 ```python
 from occular import ocr
 
-for text in ocr("text.pdf"):
+for number, text in enumerate(ocr("scan.pdf"), start=1):
+    print(f"Page {number}")
     print(text)
 ```
 
-You get one string per page.
+## Check whether OCR ran
 
-## See which path each PDF takes
-
-The same synthetic page is supplied as selectable text and as a scan. Inspect each page's `method` to see the chosen path:
+Download two versions of the same contract, [text.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf) with a text layer and [scan.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/scan.pdf) with a scanned image. Call `process_pdf()` and compare the `method` field on the first page of each file.
 
 ```python
-from occular import OCRPipeline
+from occular import OCRPipeline, Settings
 
-reader = OCRPipeline()
-for filename in ["text.pdf", "scan.pdf"]:
-    pages = reader.process_pdf(filename, workers=1)
-    for page in pages:
-        print(filename, "page", page["page"], "method:", page["method"])
-        print(page["results"][0]["text"])
+reader = OCRPipeline(Settings(deskew=False))
+pages = {}
+
+for filename in ("text.pdf", "scan.pdf"):
+    page = reader.process_pdf(filename, dpi=300, workers=1)[0]
+    pages[filename] = page
+    print(filename, page["page"], page["method"])
 ```
-
-```python
-pages = reader.process_pdf("text.pdf", force_ocr=True, workers=1)
-print("Forced recognition:", pages[0]["method"])
-print(pages[0]["results"][0]["text"])
-```
-
-Selected actual output (the title text after each method is omitted here):
 
 ```text
-text.pdf page 1 method: text
-scan.pdf page 1 method: ocr
-Forced recognition: ocr
+text.pdf 1 text
+scan.pdf 1 ocr
 ```
 
-`text` means extraction; `ocr` means recognition of rendered pixels. The notebook includes the returned title after each result.
+| Method | Text source | Coordinate units |
+|---|---|---|
+| `text` | PDF text layer | PDF points |
+| `ocr` | Rendered page | Pixels in the processed image |
 
-<details>
-<summary>Open the real Jupyter run (all code visible)</summary>
+These examples disable deskewing so you can draw OCR boxes on the original page image.
 
-![PDF text extraction or OCR?: all notebook code and actual output](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-pdf-pages.png)
+## Why only the page number appears
 
-</details>
+In `mixed.pdf`, an image of the contract fills most of the page. Only the page number is in the text layer.
 
-[Download notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/PDF-pages.ipynb) · [text.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf) · [scan.pdf](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/scan.pdf)
+![Scanned contract with only the page number in the text layer](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/mixed-page.png)
 
-
-## The PDF already has text, but it's wrong
-
-An old OCR layer can contain mistakes. By default, Occular extracts that text rather than correcting it. To read the page image again:
+You can use PyMuPDF to create `mixed.pdf` from `scan.pdf`.
 
 ```python
-from occular import OCRPipeline
+import pymupdf
 
-reader = OCRPipeline()
-pages = reader.process_pdf("old-ocr.pdf", force_ocr=True, workers=1)
-for page in pages:
-    for line in page["results"]:
-        print(line["text"])
+with pymupdf.open("scan.pdf") as doc:
+    doc[0].insert_text((295, 820), "1", fontsize=11)
+    doc.save("mixed.pdf")
 ```
 
-This returns fresh OCR results. It doesn't save a new searchable PDF.
+One digit is enough to trigger `text` mode, so the default call returns only `1`. Pass `force_ocr=True` to read the entire contract.
 
-## Need more speed or smaller text?
+```python
+for force in (False, True):
+    page = reader.process_pdf("mixed.pdf", force_ocr=force, workers=1)[0]
+    print(page["method"], len(page["results"]))
+```
 
-`process_pdf()` also accepts `workers` and `dpi`. Start at 300 DPI and one worker; [tune speed here](Performance-and-GPU).
+```text
+text 1
+ocr 41
+```
 
-<details>
-<summary>I'm drawing boxes or debugging a partially scanned page</summary>
+The second number is the line count. `force_ocr=True` applies to all pages in the file. It also helps with rescanned documents that have an outdated text layer. The original PDF stays unchanged.
 
-Check `page["method"]`: `"text"` means extraction; `"ocr"` means recognition of the rendered image.
+## Draw line boxes on an image
 
-Any nonempty extracted text can select the extraction path, even when the rest of the page is a scan. `force_ocr=True` is useful for those mixed pages too.
+The `quad` field contains the four corners of a line’s bounding box. Each point gives the horizontal distance from the left edge and the vertical distance from the top edge of the page.
 
-**The coordinate units differ:** extracted text uses PDF points; OCR uses processed-image pixels. [Coordinate guide →](Technical-notes#pdf-coordinates)
+Compare the first corner of the title box in both versions of the contract using the `pages` dictionary from the example above.
 
-Version 0.5.1's PDF OCR path doesn't apply page orientation or dewarping. [Use the image-page recipe when needed →](Recipes#straighten-photographed-pages-inside-a-pdf)
+```python
+for filename, page in pages.items():
+    x, y = page["results"][0]["quad"][0]
+    print(filename, round(x, 1), round(y, 1))
+```
 
-</details>
+```text
+text.pdf 156.3 58.6
+scan.pdf 649.5 252.1
+```
+
+The colored dot marks the top-left corner of the title box. Dashed lines show its coordinates relative to the page origin (0, 0). Gray boxes mark the other lines in this excerpt.
+
+![Title coordinates in PDF points and pixels at 300 DPI](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/pdf-coordinates.png)
+
+One inch equals 72 PDF points. Multiply both coordinates by `dpi / 72` to convert points to pixels. Use `72 / dpi` for the reverse conversion.
+
+At 300 DPI, the first point from the text layer maps to **(651.4, 244.0)** pixels. The OCR detector placed the corner at **(649.5, 252.1)**. The boxes differ slightly because one comes from the PDF text layer and the other from the model’s prediction on the image.
+
+### Convert all four corners to pixels
+
+```python
+def quad_in_pixels(page, line, dpi):
+    scale = dpi / 72 if page["method"] == "text" else 1
+    return [(round(x * scale), round(y * scale)) for x, y in line["quad"]]
+
+for filename, page in pages.items():
+    quad = quad_in_pixels(page, page["results"][0], dpi=300)
+    print(filename, quad[0])
+```
+
+```text
+text.pdf (651, 244)
+scan.pdf (650, 252)
+```
+
+This example assumes an unrotated, uncropped page. Render the image at the same resolution used for OCR. If deskewing rotated the page, the coordinates refer to the corrected image. When mapping text layer coordinates, also account for any rotation in the PDF metadata.
+
+## Processing options
+
+- `dpi` sets the rendering resolution. The default is 300 DPI. Higher resolutions use more memory.
+- `workers` sets the number of processes for page processing. The examples use `workers=1` to process pages sequentially.
+- In 0.5.2, [render PDF pages as images](https://github.com/Bodhi42/Occular-ocr/wiki/Recipes#straighten-photographed-pages-in-a-pdf) before correcting orientation or page curvature.
+
+[Preprocessing](https://github.com/Bodhi42/Occular-ocr/wiki/Preprocessing) · [Performance](https://github.com/Bodhi42/Occular-ocr/wiki/Performance-and-GPU) · [Python API](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API)

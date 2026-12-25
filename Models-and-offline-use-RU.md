@@ -1,68 +1,77 @@
-🌐 [English](Models-and-offline-use) · **Русский**
+[English](Models-and-offline-use) · **Русский**
 
-# Где хранятся модели?
+# Модели и работа без интернета
 
-[Установите 0.5.1 и скачайте примеры](Getting-started-RU#запустите-блокноты).
+Чтобы распознавать документы в закрытом контуре, скачайте модели на компьютере с доступом к Hugging Face и перенесите их вместе с библиотекой. В этом примере подготовим Occular OCR 0.5.2 для Linux и проверим на русском чеке, что распознавание работает без сети.
 
-Подготовьте компьютер к OCR без интернета: скачайте модели до отключения от сети. При первом использовании Occular скачивает нужные файлы, а затем использует их повторно. Включение таблиц или другого языка может потребовать дополнительной загрузки.
+## 1. Скачайте модели
 
-Чтобы посмотреть, что уже есть на вашем компьютере:
+Сохраните в одной папке [prepare_models.py](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/prepare_models.py), [check_offline.py](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/check_offline.py) и [receipt-header-pao.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-header-pao.png). Откройте эту папку в терминале и выполните команды в виртуальном окружении.
 
-```python
-from occular import model_info
-
-model_info()
+```bash
+python -m pip install "occular-ocr==0.5.2"
+python prepare_models.py
 ```
 
-Вызов печатает отчёт, но не скачивает отсутствующие файлы.
+Скрипт создаст папку `occular-models`. Семь файлов занимают около 459 МиБ.
 
-## Проверьте файлы на своём компьютере
+| Что входит в комплект | Для чего нужно | Размер |
+| --- | --- | ---: |
+| Детектор DBNet | Находит текст на странице | 96 МиБ |
+| Распознаватель SVTR и алфавит | Читает найденные строки | 29 МиБ |
+| Две модели разметки | Выделяют блоки и определяют порядок чтения | 53 МиБ |
+| Русская языковая модель и словарь | Помогают выбрать вариант распознавания строки | 280 МиБ |
 
-Эти проверки ищут локальные веса моделей макета и порядка чтения, не скачивая их:
+Для таблиц, коррекции ориентации, выпрямления изогнутых страниц и дополнительных языков понадобятся другие модели. Если используете эти функции, проверьте их на своих документах до переноса.
 
-```python
-from occular import layout_ready, reading_order_ready, Settings
+## 2. Перенесите комплект
 
-print("Layout weights available:", layout_ready())
-print("Reading-order weights available:", reading_order_ready())
-print("Default CPU threads:", Settings().resolved_threads())
+Если на целевом компьютере уже установлена та же версия Occular OCR, достаточно перенести папку `occular-models`, скрипт проверки и чек. Используйте архив, чтобы сохранить символические ссылки внутри кеша Hugging Face.
+
+```bash
+tar -czf offline.tar.gz occular-models check_offline.py receipt-header-pao.png
 ```
 
-Фактический вывод на компьютере из примера:
+Если библиотеку тоже нужно установить без интернета, подготовьте пакеты на компьютере с такой же ОС, архитектурой и версией Python.
+
+```bash
+python -m pip download --only-binary=:all: -d wheels "occular-ocr==0.5.2"
+```
+
+Перенесите архив и папку `wheels` в закрытый контур. Распакуйте архив командой `tar -xzf offline.tar.gz`. Для установки из локальных пакетов выполните в целевом виртуальном окружении команду
+
+```bash
+python -m pip install --no-index --find-links=wheels "occular-ocr==0.5.2"
+```
+
+## 3. Проверьте распознавание
+
+Запустите `python check_offline.py` на компьютере без доступа к сети. Скрипт проверит наличие моделей порядка чтения и распознает этот фрагмент чека.
+
+![Фрагмент чека ПАО «Волга-Ритейл»](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-header-pao.png)
 
 ```text
-Layout weights available: True
-Reading-order weights available: True
-Default CPU threads: 8
+reading_order_ready: True
+СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
+ул. Белинского, 32
+ПАО «Волга-Ритейл»
+ИНН 5260998741
 ```
 
-`True` означает, что нужные файлы найдены. Это не подтверждает наличие всех дополнительных моделей или успешное выполнение распознавания. Для полного списка вызовите `model_info()`, как показано выше. Пути, число потоков и скачанные файлы на разных компьютерах отличаются.
+## Как подключить модели в своём приложении
 
-<details>
-<summary>Открыть настоящий запуск в Jupyter: весь код виден</summary>
+Задайте пути **до импорта** `occular`. Замените `/opt/occular-models` на путь к перенесённой папке.
 
-![Проверка локальных моделей: весь код блокнота и фактический вывод](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-model-status.png)
+```python
+import os
 
-</details>
+os.environ["HF_HUB_CACHE"] = "/opt/occular-models/hub"
+os.environ["OCCULAR_LM_DIR"] = "/opt/occular-models/lm-ru"
+os.environ["HF_HUB_OFFLINE"] = "1"
 
-[Скачать блокнот](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Model-status.ipynb)
+from occular import ocr
 
+print(ocr("document.png"))
+```
 
-## Используйте Occular без интернета
-
-1. На компьютере с интернетом запустите OCR с нужными настройками и языками.
-2. Скопируйте кеш моделей и все локальные папки моделей на целевой компьютер.
-3. Прежде чем полагаться на эту установку, повторите проверку OCR без доступа к сети.
-
-Проверяйте на настоящем скане. PDF с выделяемым текстом может задействовать только извлечение и не подготовить модели распознавания.
-
-<details>
-<summary>Пути кеша, переменные окружения и фиксация моделей</summary>
-
-Обычно модели берутся из кеша Hugging Face. Локальные файлы пакета в `occular/weights/` могут иметь приоритет. `HF_HOME` задаёт корень кеша; `HF_HUB_OFFLINE=1` отключает сетевые запросы к Hub.
-
-У языковых моделей и UVDoc отдельные пути поиска. Одного стандартного детектора и распознавателя недостаточно для всех дополнительных функций.
-
-[Файлы моделей, локальные замены и фиксация версий →](Technical-notes-RU#модели-и-работа-без-интернета)
-
-</details>
+`HF_HUB_OFFLINE=1` отключает сетевые запросы клиента Hugging Face. Если библиотека не находит модели, вызовите `from occular import model_info`, затем `model_info()` в том же окружении. Сверьте пути в отчёте с расположением файлов. При переносе кеша целиком должны сохраниться каталоги `blobs`, `refs` и `snapshots`.

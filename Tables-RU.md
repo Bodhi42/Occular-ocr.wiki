@@ -1,112 +1,124 @@
-🌐 [English](Tables) · **Русский**
+[English](https://github.com/Bodhi42/Occular-ocr/wiki/Tables) · **Русский**
 
-# Извлеките таблицу из документа
+# Распознавание таблиц
 
-[Установите 0.5.1 и скачайте примеры](Getting-started-RU#запустите-блокноты).
+В первой позиции счёта указаны четыре рейса по 18 500 рублей. На скане цена и сумма занимают по две строки. С параметром `tables=True` Occular-OCR собирает текст каждой ячейки и сохраняет его положение в таблице.
 
-Используйте `tables=True`, чтобы получить строки, колонки и текст ячеек счёта. Распознавание таблиц **по умолчанию выключено**. Включайте его, когда важна структура ячеек; если нужен только окружающий текст, достаточно обычного `ocr()`.
+По умолчанию распознавание таблиц отключено. Для примеров скачайте [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png).
 
-`ocr(..., tables=True)` оформляет найденные таблицы в возвращаемом тексте как Markdown — текстовую таблицу с разделителями `|`:
+## Таблица в тексте документа
 
-```python
-from occular import ocr
-
-print(ocr("invoice.png", tables=True))
-```
-
-## Найденная сетка и её ячейки
-
-На входе таблица банковских реквизитов и таблица позиций. Здесь выбирается последняя возвращённая таблица — в этом примере это таблица позиций:
-
-```python
-from occular import ocr_detailed
-
-lines = ocr_detailed("invoice.png", tables=True, deskew=False)
-print("Tables found:", len(lines.tables))
-table = lines.tables[-1]  # the item table, after the bank-details table
-print("Rows:", table["n_rows"], "Columns:", table["n_cols"])
-for cell in table["cells"][:12]:
-    print(cell["r"], cell["c"], cell["text"])
-```
-
-Фактический вывод: заголовок и первая строка данных:
-
-```text
-Tables found: 2
-Rows: 5 Columns: 6
-0 0 №
-0 1 Товары (работы, услуги)
-0 2 Кол- во
-0 3 Ед.
-0 4 Цена
-0 5 Сумма
-1 0 1
-1 1 Транспортно-экспедиционные услуги по маршруту Нижний Новгород — Казань
-1 2 4
-1 3 рейс
-1 4 18 500,00
-1 5 74 000,00
-```
-
-В строке **1**, колонке **2** находится количество `4`; в колонке **4** — цена за единицу `18 500,00`; в колонке **5** — сумма `74 000,00`. Индексы строк и колонок сохраняют связь между этими значениями. Сравните их с увеличенным фрагментом исходного изображения: заголовком и первой строкой данных, от количества до суммы.
-
-![Выбранные колонки количества, единицы, цены и суммы из фактического вывода Matplotlib](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/table-detail.png)
-
-Это структура из **5 строк × 6 колонок**. Deskew отключён, чтобы координаты фрагмента совпадали с исходным изображением. На другом документе проверяйте возвращённые рамки, а не рассчитывайте, что таблица позиций окажется последней.
-
-Текстовый API оформляет эту структуру в Markdown. Следующий код выбирает тот же заголовок и строку данных из настоящего результата `ocr()`:
+Функция `ocr()` вставляет таблицы в текст документа в формате Markdown.
 
 ```python
 from occular import ocr
 
 text = ocr("invoice.png", tables=True, deskew=False)
-print("MARKDOWN — item header and first body row")
-for row in text.splitlines():
-    if row.startswith("|") and ("Товары" in row or "Транспортно" in row):
-        print(row)
+print(text)
 ```
 
+Фрагмент результата для первой позиции счёта
+
 ```text
-MARKDOWN — item header and first body row
-| № | Товары (работы, услуги) | Кол- во | Ед. | Цена | Сумма |
 | 1 | Транспортно-экспедиционные услуги по маршруту Нижний Новгород — Казань | 4 | рейс | 18 500,00 | 74 000,00 |
 ```
 
-Markdown сохраняет позиции строк и колонок, но не сохраняет объединения ячеек. Если приложению нужны сведения об объединении, используйте структуру `.tables`.
+## Как получить таблицы отдельно
 
-<details>
-<summary>Открыть настоящий запуск в Jupyter: весь код виден</summary>
-
-![Ячейки счёта: весь код блокнота и фактический вывод](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-tables.png)
-
-</details>
-
-[Скачать блокнот](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Tables.ipynb) · [invoice.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/invoice.png)
-
-## Нужны ячейки в вашем приложении?
+Функция `ocr_detailed()` возвращает строки документа. Для изображения список найденных таблиц доступен в атрибуте `lines.tables`. В примерах мы отключили коррекцию наклона, чтобы координаты совпадали с исходным сканом.
 
 ```python
 from occular import ocr_detailed
 
-lines = ocr_detailed("invoice.png", tables=True)
-for table in lines.tables:
-    for cell in table["cells"]:
-        print(cell["r"], cell["c"], cell["text"])
+lines = ocr_detailed("invoice.png", tables=True, deskew=False)
+
+for i, table in enumerate(lines.tables):
+    print(f"Таблица {i} — {table['n_rows']} × {table['n_cols']}")
 ```
 
-`r` — номер строки, `c` — номер колонки. Оба отсчитываются от **0**. У ячейки, занимающей несколько строк или колонок, также есть `rowspan` и `colspan`.
+```text
+Таблица 0 — 4 × 3
+Таблица 1 — 5 × 6
+```
 
-**Проверяйте объединённые заголовки и итоги.** Даже у найденной таблицы может быть неверная сетка или текст, попавший не в ту ячейку.
+![Границы таблиц банковских реквизитов и позиций счёта](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/invoice-tables.png)
 
-[Сохранить таблицы в JSON или CSV →](Recipes-RU#сохраните-таблицу-в-csv)
+В этом документе первая таблица содержит банковские реквизиты, вторая — перечень услуг. В других счетах порядок может отличаться. Найдём таблицу услуг по заголовкам «Цена» и «Сумма».
 
-<details>
-<summary>PDF, объединённые ячейки и экспорт в JSON</summary>
+```python
+def is_item_table(table):
+    headers = {
+        cell["text"].strip().casefold()
+        for cell in table["cells"]
+        if cell["r"] == 0
+    }
+    return {"цена", "сумма"} <= headers
 
-Для изображений таблицы хранятся в `lines.tables`. У PDF на каждой странице свой список `page["tables"]`.
+items = next((t for t in lines.tables if is_item_table(t)), None)
+if items is None:
+    raise ValueError("Таблица с заголовками «Цена» и «Сумма» не найдена")
+```
 
-Markdown и CSV не сохраняют структуру объединённых ячеек. Если она важна, сохраняйте JSON. Кроме того, `json.dumps(lines)` теряет атрибут `.tables` результата для изображения: [используйте этот рецепт JSON](Recipes-RU#сохраните-текст-и-таблицы-в-json).
+## Как прочитать ячейку
 
-[Форматы таблиц и отдельный детектор →](Technical-notes-RU#таблицы)
+Индексы строк и столбцов начинаются с нуля. В этом счёте строка `r=0` содержит заголовки, а `r=1` — первую услугу. Оранжевым выделены количество рейсов, цена за рейс и сумма.
 
-</details>
+![Индексы строк и столбцов таблицы услуг](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/invoice-cells.png)
+
+Для доступа к ячейкам по паре индексов соберём словарь. Номера столбцов в примере соответствуют этому шаблону счёта.
+
+```python
+cells = {(cell["r"], cell["c"]): cell["text"] for cell in items["cells"]}
+
+print("Количество", cells[1, 2])
+print("Цена", cells[1, 4])
+print("Сумма", cells[1, 5])
+```
+
+```text
+Количество 4
+Цена 18 500,00
+Сумма 74 000,00
+```
+
+Значения ячеек возвращаются в виде строк. Перед вычислениями преобразуйте их в числа.
+
+## Объединённые ячейки
+
+В последней строке банковских реквизитов пустая ячейка справа занимает два столбца. У неё один адрес — `(3, 1)`.
+
+![Ячейка в последней строке банковских реквизитов занимает два столбца](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/invoice-merge.png)
+
+| Поле | Значение в примере | Описание |
+|---|---|---|
+| `r` | 3 | Индекс верхней строки |
+| `c` | 1 | Индекс крайнего левого столбца |
+| `rowspan` | 1 | Сколько строк занимает ячейка |
+| `colspan` | 2 | Сколько столбцов занимает ячейка |
+| `text` | `""` | Текст ячейки |
+
+В Markdown текст объединённой ячейки помещается в верхнюю левую позицию, а остальные позиции остаются пустыми. Чтобы сохранить размеры объединений, запишите структуру таблиц в JSON.
+
+```python
+import json
+from pathlib import Path
+
+Path("tables.json").write_text(
+    json.dumps(lines.tables, ensure_ascii=False, indent=2),
+    encoding="utf-8",
+)
+```
+
+## Таблицы в PDF
+
+Для PDF функция `ocr_detailed()` возвращает список страниц. Таблицы каждой страницы хранятся в `page["tables"]`.
+
+```python
+from occular import ocr_detailed
+
+pages = ocr_detailed("document.pdf", tables=True)
+for number, page in enumerate(pages, start=1):
+    print(f"Страница {number} — таблиц {len(page.get('tables', []))}")
+```
+
+[PDF и координаты](https://github.com/Bodhi42/Occular-ocr/wiki/PDFs-and-coordinates-RU) · [Экспорт в CSV](https://github.com/Bodhi42/Occular-ocr/wiki/Recipes-RU#сохраните-таблицу-в-csv) · [Python API](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API-RU)

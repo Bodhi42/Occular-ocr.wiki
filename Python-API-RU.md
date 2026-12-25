@@ -1,122 +1,140 @@
-🌐 [English](Python-API) · **Русский**
+[English](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API) · **Русский**
 
-# Python: выберите нужный результат
+# Python API
 
-Обычный текст подходит для поиска и экспорта, подробные записи строк — для проверки или наложения рамок, а переиспользуемый конвейер — для повторной обработки и настройки PDF.
+Если нужен только текст, вызовите `ocr()`. Для доступа к координатам строк и оценкам уверенности используйте `ocr_detailed()`. При обработке нескольких файлов создайте один экземпляр `OCRPipeline`, чтобы повторно использовать загруженные модели.
 
-[Установите 0.5.1 и скачайте примеры](Getting-started-RU#запустите-блокноты).
+| Результат | Один вызов | Через OCRPipeline |
+|---|---|---|
+| Текст изображения | `ocr(path)` | `reader.get_text(path)` |
+| Текст PDF по страницам | `ocr(path)` | `reader.get_text(path)` |
+| Строки изображения с координатами | `ocr_detailed(path)` | `reader.process_image(path)` |
+| Страницы PDF со строками и координатами | `ocr_detailed(path)` | `reader.process_pdf(path)` |
 
-## Что содержит запись одной строки
+Для примеров понадобятся [фрагмент чека](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt-header-pao.png) и [договор в PDF](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/text.pdf). Сохраните оба файла рядом со скриптом.
 
-Этот полный пример выводит три записи строк. Округление меняет только отображение:
-
-```python
-from occular import ocr_detailed
-
-lines = ocr_detailed("receipt.jpg")
-for line in lines[:3]:
-    print(line["text"])
-    print("Confidence:", round(line["confidence"], 3))
-    corners = [[round(x, 1), round(y, 1)] for x, y in line["quad"]]
-    print("Corners:", corners)
-    print()
-```
-
-Первая запись из фактического вывода:
-
-```text
-СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
-Confidence: 0.996
-Corners: [[248.6, 309.4], [674.5, 309.4], [674.5, 330.3], [248.6, 330.3]]
-```
-
-`quad` задаёт положение строки; `confidence` помогает выбрать, что проверить раньше, но не является вероятностью правильности текста. [Ограничения уверенности](Decoding-and-confidence-RU).
-
-<details>
-<summary>Открыть настоящий запуск в Jupyter: весь код виден</summary>
-
-![Текст, координаты и уверенность: весь код блокнота и фактический вывод](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-python-results.png)
-
-</details>
-
-[Скачать блокнот](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Python-results.ipynb) · [receipt.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/receipt.jpg)
-
-
-## Только текст
+## Получение текста
 
 ```python
 from occular import ocr
 
-text = ocr("receipt.jpg")
+text = ocr("receipt-header-pao.png", deskew=False)
+print(text)
 ```
 
-Для изображения возвращается одна строка. Для PDF — список строк, по одной на страницу.
+```text
+СУПЕРМАРКЕТ «ВОЛГА-МАРКЕТ»
+ул. Белинского, 32
+ПАО «Волга-Ритейл»
+ИНН 5260998741
+```
 
-## Текст с рамками и уверенностью
+Для изображения `ocr()` возвращает строку с переносами, для PDF — список строк, по одной на страницу. У чека уже выровнен наклон, поэтому в примерах отключена коррекция `deskew`.
+
+## Координаты и уверенность
+
+Вызовем `ocr_detailed()` для того же изображения. Третья строка чека находится в элементе `lines[2]`, поскольку индексация начинается с нуля.
 
 ```python
 from occular import ocr_detailed
 
-for line in ocr_detailed("receipt.jpg"):
-    print(line["text"])
-    print(line["quad"])        # four corners of the text line
-    print(line["confidence"])  # recognition score
+lines = ocr_detailed("receipt-header-pao.png", deskew=False)
+line = lines[2]
+
+print(line["text"])
+print(round(line["confidence"], 4))
+print([(round(x), round(y)) for x, y in line["quad"]])
 ```
 
-`quad` — четыре точки `[x, y]`. Координаты изображения относятся к нему после предобработки. [Подробнее о координатах →](Technical-notes-RU#координаты-pdf)
+```text
+ПАО «Волга-Ритейл»
+0.9969
+[(108, 122), (406, 122), (406, 145), (108, 145)]
+```
+
+![Третья строка чека и поля результата OCR](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/receipt-api.png)
+
+- `text` — распознанная строка.
+- `confidence` — оценка уверенности распознавателя. Значение 0,99 не гарантирует, что 99 из 100 таких строк распознаны без ошибок.
+- `quad` — четыре точки рамки. Для изображения координаты заданы в пикселях от левого верхнего угла обработанной страницы. В примере они округлены только при выводе.
+
+При включённом анализе структуры поля `layout_region` и `layout_label` связывают строку с областью страницы. Для строк внутри таблиц при `tables=True` добавляются `table` и `cell`. Необязательные поля удобно читать через `line.get("layout_label")`.
 
 ## Переиспользуемый конвейер с настройками
 
 ```python
 from occular import OCRPipeline, Settings
 
-reader = OCRPipeline(Settings(tables=True))
-lines = reader.process_image("invoice.png")
+reader = OCRPipeline(Settings(deskew=False))
+
+for path in ("receipt-header-pao.png", "text.pdf"):
+    result = reader.get_text(path)
+    pages = [result] if isinstance(result, str) else result
+    for number, text in enumerate(pages, start=1):
+        print(path, number, text.partition("\n")[0])
 ```
 
-При обработке многих файлов создайте конвейер один раз. Используйте его и для настройки обработки PDF:
+Для изображений `reader.process_image(path)` возвращает такой же список строк с координатами, как `ocr_detailed(path)`. Если нужно получить и текст, и рамки, можно сразу прочитать `line["text"]` у каждой строки без второго вызова OCR.
+
+## PDF с координатами
+
+Для PDF список имеет дополнительный уровень вложенности. Сначала выберите страницу, затем строку внутри `results`.
 
 ```python
-from occular import OCRPipeline
+pages = reader.process_pdf("text.pdf", dpi=300, workers=1)
+page = pages[0]
 
-reader = OCRPipeline()
-pages = reader.process_pdf("scan.pdf", dpi=300, force_ocr=True, workers=1)
+print(page["page"], page["method"])
+if page["results"]:
+    print(page["results"][0]["text"])
 ```
 
-Каждая страница содержит `page`, `method` и `results`; при включённых таблицах — ещё и `tables`.
+```text
+1 text
+ДОГОВОР ВОЗМЕЗДНОГО ОКАЗАНИЯ УСЛУГ № 42/ПС
+```
 
-<details>
-<summary>Все настройки и значения по умолчанию</summary>
+У первой страницы индекс `0`, а номер в поле `page` равен `1`. Поле `method` определяет единицы координат.
 
-| Настройка | По умолчанию | Пояснение |
+- `text` — текст извлечён из PDF. Координаты заданы в пунктах PDF. Библиотека присваивает таким строкам `confidence=1.0` без оценки качества текста.
+- `ocr` — распознано изображение страницы. Координаты заданы в пикселях.
+
+[Пересчёт координат и примеры смешанных PDF](https://github.com/Bodhi42/Occular-ocr/wiki/PDFs-and-coordinates-RU)
+
+### Параметры обработки PDF
+
+Эти параметры принимают `reader.process_pdf()` и `reader.get_text()` при работе с PDF.
+
+| Параметр | По умолчанию | Назначение |
 |---|---|---|
-| `deskew` | `True` | [Коррекция небольшого наклона и отдельных строк](Preprocessing-RU) |
-| `orientation` | `False` | [Поворот страницы-изображения в правильную ориентацию](Preprocessing-RU) |
-| `unwarp` | `False` | [Выравнивание изогнутой страницы-изображения](Preprocessing-RU) |
-| `reading_order` | `True` | [Порядок колонок и блоков](Layout-and-reading-order-RU) |
-| `tables` | `False` | [Восстановление ячеек таблиц](Tables-RU) |
-| `languages` | `None` | [Русский/английский по умолчанию или другой язык](Languages-RU) |
-| `lm` | `True` | [Использование языкового контекста](Decoding-and-confidence-RU) |
-| `gpu` | `False` | [Запрос CUDA](Performance-and-GPU-RU) |
-| `num_threads` | `None` | Автоматически, до 8 доступных логических процессоров |
-| `recognizer` | `None` | По умолчанию `svtr_lcnet`; альтернатива — `svtr_t` |
-| `detector` | `None` | Стандартный зарегистрированный детектор |
+| `dpi` | `300` | Разрешение изображения страницы для OCR |
+| `force_ocr` | `False` | Распознать все страницы, даже если в PDF уже есть текст |
+| `workers` | `None` | Число процессов выбирается автоматически. Для последовательной обработки укажите `1` |
 
-`ocr()` и `ocr_detailed()` принимают перечисленные параметры, кроме `unwarp` и `detector`. Для них используйте `Settings` вместе с `OCRPipeline`.
+## Параметры распознавания
 
-`dpi`, `force_ocr` и `workers` относятся к `process_pdf()`, а не к `Settings` или `ocr()`.
+Первые девять параметров можно передать в `ocr()`, `ocr_detailed()` или `Settings`. Параметры `unwarp` и `detector` задаются при создании конвейера.
 
-</details>
+| Параметр | По умолчанию | Назначение |
+|---|---|---|
+| `deskew` | `True` | [Коррекция наклона](https://github.com/Bodhi42/Occular-ocr/wiki/Preprocessing-RU) и ориентации отдельных строк |
+| `orientation` | `False` | Коррекция поворота всего изображения на 90°, 180° или 270° |
+| `reading_order` | `True` | [Восстановление порядка чтения](https://github.com/Bodhi42/Occular-ocr/wiki/Layout-and-reading-order-RU) |
+| `tables` | `False` | [Распознавание структуры таблиц](https://github.com/Bodhi42/Occular-ocr/wiki/Tables-RU) |
+| `languages` | `None` | Русский и английский. Можно передать [список кодов](https://github.com/Bodhi42/Occular-ocr/wiki/Languages-RU) или `"auto"` |
+| `lm` | `True` | Использовать языковую модель при декодировании, если она предусмотрена для языка |
+| `gpu` | `False` | [Вычисления на GPU](https://github.com/Bodhi42/Occular-ocr/wiki/Performance-and-GPU-RU) через CUDA |
+| `num_threads` | `None` | Число потоков на страницу. По умолчанию до восьми доступных логических процессоров |
+| `recognizer` | `None` | Распознаватель. По умолчанию `svtr_lcnet`, альтернатива — `svtr_t` |
+| `unwarp` | `False` | Коррекция изгиба страницы на изображении |
+| `detector` | `None` | Детектор текста. По умолчанию `dbnet-onnx` |
 
-<details>
-<summary>Вспомогательные API и необязательные поля результата</summary>
+При передаче объекта `Settings` конвейер берёт настройки из него. Например, чтобы включить таблицы и GPU, используйте `OCRPipeline(Settings(tables=True, gpu=True))`.
 
-Среди публичных вспомогательных API есть `LayoutDetector`, `LayoutRegion`, `LayoutResult`, `LAYOUT_LABELS`, `TableRecognizer`, `model_info`, `WEIGHTS_DIR`, `download_layout`, `layout_ready`, `download_reading_order`, `reading_order_ready`, `get_optimal_workers` и `Registry`.
+Для изображений при `tables=True` структура таблиц доступна в `lines.tables`, для PDF — в `page["tables"]`. Методы, возвращающие только текст, оформляют таблицы в Markdown.
 
-Необязательные поля строки: `orientation_deg`, `layout`, `layout_region`, `layout_label`, `table`, `cell` и `split`. Читайте их через `.get()`: не каждый путь обработки добавляет все поля.
+## Дополнительные возможности
 
-`reader.get_text(path)` возвращает текст с использованием настроенного конвейера. Параметры PDF можно передавать ему как именованные аргументы.
-
-[Подробности поведения →](Technical-notes-RU)
-
-</details>
+- [Анализ структуры](https://github.com/Bodhi42/Occular-ocr/wiki/Layout-and-reading-order-RU) — `LayoutDetector`, `LayoutRegion`, `LayoutResult`, `LAYOUT_LABELS`.
+- [Работа с моделями](https://github.com/Bodhi42/Occular-ocr/wiki/Models-and-offline-use-RU) — `model_info()`, `WEIGHTS_DIR`, `download_layout()`, `layout_ready()`, `download_reading_order()`, `reading_order_ready()`.
+- [Технические подробности](https://github.com/Bodhi42/Occular-ocr/wiki/Technical-notes-RU) — `TableRecognizer`, `get_optimal_workers()`, `Registry`.

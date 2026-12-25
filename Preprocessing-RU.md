@@ -1,22 +1,34 @@
-🌐 [English](Preprocessing) · **Русский**
+[English](https://github.com/Bodhi42/Occular-ocr/wiki/Preprocessing) · **Русский**
 
-# Выровняйте сложную страницу
+# Предобработка изображений
 
-[Установите 0.5.1 и скачайте примеры](Getting-started-RU#запустите-блокноты).
+Occular-OCR поддерживает три вида геометрической коррекции документов. Если включить все три, библиотека применит их в указанном порядке перед детекцией текста.
 
-Для небольшого наклона используйте deskew, для поворота на четверть оборота — orientation, для изогнутых строк — выравнивание изгиба. Эти функции меняют пиксели перед распознаванием, а не исправляют написание слов после него.
+| Задача | Метод | Параметр | По умолчанию |
+|---|---|---|---|
+| Исправить небольшой наклон скана | FHT | `deskew` | Включено |
+| Повернуть страницу на 90°, 180° или 270° | OriNet | `orientation` | Выключено |
+| Выпрямить изогнутые строки | UVDoc | `unwarp` | Выключено |
 
-| Что на входе | Что выбрать | По умолчанию |
-|---|---|---|
-| Скан наклонён на несколько градусов | `deskew=True` | Включено |
-| Всё изображение повёрнуто на 90°, 180° или 270° | `orientation=True` | Выключено |
-| Текст изгибается у корешка книги | `Settings(unwarp=True)` | Выключено |
+## 1. Коррекция наклона (Deskew)
 
-Начните с коррекции видимой проблемы; для ровных сканов в правильной ориентации обычно достаточно настроек по умолчанию.
+Если при сканировании лист лежал под углом, строки текста тоже будут наклонены. Occular-OCR оценивает общий наклон строк с помощью быстрого преобразования Хафа (FHT) и поворачивает страницу.
 
-## Наклонённый скан до и после коррекции
+![Верхняя часть приказа до и после коррекции на 5,8°](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/deskew.png)
 
-Файл `tilted.jpg` из примера наклонён на несколько градусов. Блокнот напрямую вызывает ту же функцию deskew и показывает оба изображения:
+### Использование
+
+Коррекция наклона включена по умолчанию. Чтобы отключить её, передайте `deskew=False`.
+
+```python
+from occular import ocr
+
+text = ocr("tilted.jpg", deskew=True)
+```
+
+### Получение выровненного изображения
+
+Функция `deskew_image()` возвращает изображение и угол коррекции в градусах. Её можно вызвать отдельно, без распознавания текста.
 
 ```python
 import numpy as np
@@ -24,50 +36,35 @@ from PIL import Image
 from occular.deskew import deskew_image
 
 image = np.array(Image.open("tilted.jpg").convert("RGB"))
-straight, angle = deskew_image(image)
-print("Applied correction:", angle, "degrees")
-```
+corrected, angle = deskew_image(image)
 
-Фактический вывод:
+print(angle)
+Image.fromarray(corrected).save("corrected.png")
+```
 
 ```text
-Applied correction: 5.8 degrees
+5.8
 ```
 
-Обычный OCR уже применяет эту коррекцию; прямой вызов позволяет увидеть её действие на пиксели. Откройте запуск, чтобы сравнить изображение до и после.
+[tilted.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/tilted.jpg) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Deskew.ipynb)
 
-<details>
-<summary>Открыть настоящий запуск в Jupyter: весь код виден</summary>
+## 2. Определение ориентации страницы (Orientation)
 
-![Выравнивание наклонённого скана: весь код блокнота и фактический вывод](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-deskew.png)
+Модель OriNet определяет, на сколько градусов страница повёрнута по часовой стрелке. На иллюстрации показаны все четыре ориентации одного документа.
 
-</details>
+![Документ в четырёх ориентациях](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/orientation.png)
 
-[Скачать блокнот](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Deskew.ipynb) · [tilted.jpg](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/tilted.jpg)
+Библиотека поворачивает страницу в обратную сторону. Если уверенность модели ниже `0.8`, изображение остаётся без изменений.
 
-## Скан наклонён на несколько градусов
-
-**Обычно ничего делать не нужно.** Коррекция небольшого угла, или *deskew*, уже включена.
+### Использование
 
 ```python
 from occular import ocr
 
-text = ocr("tilted-scan.png")
+text = ocr("sideways.png", orientation=True)
 ```
 
-## Фотография повёрнута набок или вверх ногами
-
-Включите определение ориентации страницы:
-
-```python
-from occular import ocr
-
-text = ocr("sideways-photo.jpg", orientation=True)
-```
-
-## Повёрнутая набок страница после выравнивания
-
-Для `sideways.png` блокнот вызывает модель ориентации и показывает результат коррекции:
+### Получение ориентации и исправленного изображения
 
 ```python
 import numpy as np
@@ -75,120 +72,84 @@ from PIL import Image
 from occular.orientation import OrientationDetector
 
 image = np.array(Image.open("sideways.png").convert("RGB"))
-upright, angle, score = OrientationDetector().correct(image)
-print("Page rotation:", angle, "degrees")
-print("Confidence:", round(score, 3))
-```
+detector = OrientationDetector()
+corrected, angle, score = detector.correct(image)
 
-Фактический вывод:
+print(angle)
+print(round(score, 3))
+Image.fromarray(corrected).save("corrected.png")
+```
 
 ```text
-Page rotation: 90 degrees
-Confidence: 0.964
+90
+0.964
 ```
 
-Поворот страницы на **90°** — другая задача, чем коррекция наклона на **5.8°** выше. Откройте запуск, чтобы увидеть страницу в правильной ориентации.
+В файле `sideways.png` страница повёрнута на 90° вправо. Чтобы выровнять её, библиотека повернула изображение на 90° влево.
 
-<details>
-<summary>Открыть настоящий запуск в Jupyter: весь код виден</summary>
+[sideways.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sideways.png) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Orientation.ipynb)
 
-![Поворот страницы в правильную ориентацию: весь код блокнота и фактический вывод](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-orientation.png)
+## 3. Коррекция изгиба страницы (Unwarping)
 
-</details>
+На фотографиях книжных разворотов строки часто изгибаются у корешка. Модель UVDoc оценивает форму страницы и выпрямляет её.
 
-[Скачать блокнот](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Orientation.ipynb) · [sideways.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/sideways.png)
+![Синтетическая страница до и после обработки моделью UVDoc](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/unwarp.png)
 
+Справа показан результат UVDoc для файла `curved.png`. Чтобы использовать его для распознавания без сравнения с исходником, выберите `unwarp="always"`.
 
-
-Occular пытается повернуть страницу в правильную ориентацию перед чтением. Если уверенности в направлении недостаточно, страница остаётся как есть.
-
-## Страница изгибается у корешка книги
-
-Попробуйте выравнивание изгиба. Оно пытается распрямить страницу перед чтением:
+### Использование
 
 ```python
 from occular import OCRPipeline, Settings
 
-reader = OCRPipeline(Settings(unwarp=True))
-text = reader.get_text("book-photo.jpg")
-print(text)
+pipeline = OCRPipeline(Settings(unwarp=True))
+lines = pipeline.process_image("curved.png")
+
+for line in lines:
+    print(line["text"])
 ```
 
-При этом распознаются исходный и распрямлённый варианты, а затем сравнивается эвристическая оценка по длине текста и уверенности. Распрямлённый вариант выбирается, только если его оценка достаточно выше. Это не измерение точности чтения: обработка занимает больше времени и всё равно может выбрать неудачный вариант. Проверяйте на своих изогнутых страницах.
+### Режимы работы
 
-## Изогнутая страница до и после UVDoc
+| Значение | Поведение |
+|---|---|
+| `False` | Пропустить коррекцию изгиба |
+| `True` | Распознать обе версии и сравнить результаты |
+| `"always"` | Распознать только выпрямленную страницу |
 
-Этот входной пример синтетический: прямой текст изогнут по плавной кривой. Следующий прямой вызов показывает настоящий распрямлённый вариант от той же стандартной модели UVDoc, которую использует `unwarp=True`:
+В режиме `unwarp=True` библиотека выполняет два прохода OCR. Для каждой версии страницы она умножает длину каждой строки на уверенность распознавания и суммирует результаты.
 
-```python
-import cv2
-from occular.unwarp_uvdoc import UVDocUnwarper
+$$
+S = \sum_{i=1}^{N} L_i \cdot C_i
+$$
 
-image = cv2.imread("curved.png")
-flat = UVDocUnwarper(model_id="Shivin11/occular-uvdoc").unwarp(image)
-print("Input and candidate dimensions:", image.shape, flat.shape)
-```
+Здесь $N$ — число строк, $L_i$ — длина строки в символах, $C_i$ — уверенность распознавания строки.
 
-Блокнот показывает верхнюю часть каждого изображения обычным Matplotlib. Заголовок и строки текста становятся почти горизонтальными; выходные пиксели не ретушировались вручную:
+Библиотека выбирает выпрямленную страницу, если её оценка выше исходной более чем на 5%.
 
-![Настоящий результат UVDoc в сравнении с синтетическим изогнутым входом](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/dewarp-comparison.png)
+На примере `curved.png` в Occular-OCR 0.5.2 оценка выросла с 419,58 до 429,98, примерно на 2,5%. Поэтому в режиме `unwarp=True` библиотека выбрала результат распознавания исходной страницы.
 
-Видимое выравнивание ещё не доказывает правильность текста. Запустите и обычный конвейер с проверкой двух вариантов; `deskew=False` позволяет отдельно оценить выравнивание изгиба:
+[curved.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/curved.png) · [Jupyter Notebook](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Dewarp.ipynb)
+
+## Совместное использование
 
 ```python
 from occular import OCRPipeline, Settings
 
-original = OCRPipeline(Settings(deskew=False, reading_order=False))
-guarded = OCRPipeline(Settings(deskew=False, reading_order=False, unwarp=True))
-plain = original.process_image("curved.png")
-chosen = guarded.process_image("curved.png")
-original_score = sum(len(x["text"]) * x["confidence"] for x in plain)
-guarded_score = sum(len(x["text"]) * x["confidence"] for x in chosen)
-print("Original score:", round(original_score, 2))
-print("Guarded score:", round(guarded_score, 2))
-print("ORIGINAL — first 3 lines")
-for line in plain[:3]:
-    print(line["text"])
-print("GUARDED — first 3 lines")
-for line in chosen[:3]:
-    print(line["text"])
+settings = Settings(
+    deskew=True,
+    orientation=True,
+    unwarp=True,
+)
+
+pipeline = OCRPipeline(settings)
+lines = pipeline.process_image("document.jpg")
 ```
 
-Фактический вывод:
+## Особенности использования
 
-```text
-Original score: 248.95
-Guarded score: 433.13
-ORIGINAL — first 3 lines
-DOCUMENT PROCESSING NOTES
-scanned page may lean edges
-skew corrects that small anale
-GUARDED — first 3 lines
-DOCUMENT PROCESSING NOTES
-A scanned page may lean a few degrees.
-Deskew corrects that small angle.
-```
+- Параметр `deskew=False` также отключает автоматическую коррекцию ориентации отдельных строк.
+- В версии 0.5.2 для применения `orientation` и `unwarp` к PDF сначала преобразуйте страницы в изображения.
+- Координаты найденного текста относятся к изображению после геометрической коррекции.
 
-Оценка в режиме с проверкой выросла с **248.95** до **433.13**, поэтому стандартное сравнение выбрало распрямлённый вариант. Его первые строки также прочитаны точнее, если сверить их с исходным изображением. Эти числа отражают эвристику версии, а не точность или калиброванную уверенность; синтетический пример не показывает качество на настоящих фотографиях книг.
-
-<details>
-<summary>Открыть настоящий запуск в Jupyter: весь код виден</summary>
-
-![Действительно выполненный блокнот, весь код виден](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/images/notebook-dewarp.png)
-
-</details>
-
-[Блокнот](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/Dewarp.ipynb) · [curved.png](https://raw.githubusercontent.com/wiki/Bodhi42/Occular-ocr/examples/curved.png) · [Запустить эти примеры](Getting-started-RU#запустите-блокноты)
-
-**Для PDF:** в версии 0.5.1 ориентация и выравнивание изгиба работают через обработку изображений. [Сначала отрисуйте страницы PDF в изображения →](Recipes-RU#выровняйте-сфотографированные-страницы-внутри-pdf)
-
-<details>
-<summary>Больше настроек: отключить deskew или всегда выравнивать изгиб</summary>
-
-Вызов `ocr("scan.png", deskew=False)` отключает стандартную коррекцию наклона. Вместе с ней отключается обработка ориентации отдельных строк.
-
-`OCRPipeline(Settings(unwarp="always"))` пропускает сравнение исходного и распрямлённого вариантов. Используйте его, только проверив пользу на своих изображениях: на ровных сканах результат может ухудшиться.
-
-[Подробности геометрии и выравнивания изгиба →](Technical-notes-RU#предобработка)
-
-</details>
+[Обработка PDF](https://github.com/Bodhi42/Occular-ocr/wiki/PDFs-and-coordinates-RU) · [Python API](https://github.com/Bodhi42/Occular-ocr/wiki/Python-API-RU)
